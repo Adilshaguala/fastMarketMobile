@@ -1,4 +1,4 @@
-import { Select, useSelectAnimation } from 'heroui-native';
+import { useSelect } from 'heroui-native';
 import { StyleSheet } from 'react-native';
 import { interpolate, useDerivedValue } from 'react-native-reanimated';
 import { useAppTheme } from '../../contexts/app-theme-context';
@@ -10,17 +10,13 @@ type Props = {
 
 export const SelectBlurBackdrop = ({ maxIntensity }: Props) => {
   const { isDark } = useAppTheme();
-  const { progress, isDragging, isGestureReleaseAnimationRunning } =
-    useSelectAnimation();
+  const { progress, isDragging } = useSelect();
 
   const blurIntensity = useDerivedValue(() => {
     const defaultMaxIntensityValue = isDark ? 75 : 50;
     const computedMaxIntensityValue = maxIntensity ?? defaultMaxIntensityValue;
 
-    if (
-      (isDragging.get() || isGestureReleaseAnimationRunning.get()) &&
-      progress.get() <= 1
-    ) {
+    if (isDragging.get() && progress.get() <= 1) {
       return computedMaxIntensityValue;
     }
 
@@ -32,12 +28,10 @@ export const SelectBlurBackdrop = ({ maxIntensity }: Props) => {
   });
 
   return (
-    <Select.Close style={StyleSheet.absoluteFill}>
-      <AnimatedBlurView
-        blurIntensity={blurIntensity}
-        tint={isDark ? 'dark' : 'light'}
-        style={StyleSheet.absoluteFill}
-      />
-    </Select.Close>
+    <AnimatedBlurView
+      blurIntensity={blurIntensity}
+      tint={isDark ? 'dark' : 'systemUltraThinMaterialLight'}
+      style={StyleSheet.absoluteFill}
+    />
   );
 };

@@ -29,7 +29,7 @@ const MarqueeCarousel: FC<Props> = ({ cards }) => {
   const scrollOffsetX = useSharedValue(0);
   const scrollSpeed = useSharedValue(_defaultScrollSpeed);
 
-  const itemWidth = width * 0.7;
+  const itemWidth = width * 0.65;
   const allItemsWidth = cards.length * itemWidth;
 
   useFrameCallback((frameInfo) => {

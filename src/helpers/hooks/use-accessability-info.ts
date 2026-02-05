@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 
 export const useAccessibilityInfo = () => {
   const [reduceMotionEnabled, setReduceMotionEnabled] = useState(false);
@@ -7,9 +7,6 @@ export const useAccessibilityInfo = () => {
     useState(false);
 
   useEffect(() => {
-    if (Platform.OS === 'web') {
-      return;
-    }
     const reduceMotionChangedSubscription = AccessibilityInfo.addEventListener(
       'reduceMotionChanged',
       (isReduceMotionEnabled) => {

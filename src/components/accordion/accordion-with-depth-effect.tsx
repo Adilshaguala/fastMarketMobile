@@ -6,6 +6,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useHeaderHeight } from '@react-navigation/elements';
 import {
   Accordion,
+  Avatar,
+  Button,
   cn,
   Divider,
   FormField,
@@ -25,13 +27,15 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import { AppText } from '../app-text';
+import { Trash } from 'lucide-react-native';
+import { useColor, useColors } from '@/src/func/cores';
+import CardPedido from '../Carrinho/cardPedido';
 
 const LAYOUT_TRANSITION = LinearTransition.springify()
   .damping(70)
   .stiffness(1000)
   .mass(2);
 
-const StyledAnimatedView = withUniwind(Animated.View);
 const StyledMaterialCommunityIcons = withUniwind(MaterialCommunityIcons);
 const StyledAntDesign = withUniwind(AntDesign);
 const StyledIonicons = withUniwind(Ionicons);
@@ -94,6 +98,7 @@ const accordionData = [
   },
 ];
 
+const cores = useColors()
 const classNames = {
   triggerContentContainer: 'flex-row items-center flex-1 gap-3',
   triggerTitle: 'text-foreground text-base flex-1',
@@ -109,7 +114,7 @@ type SettingsContextType = {
 
 const SettingsContext = createContext<SettingsContextType>({
   depth: true,
-  setDepth: () => {},
+  setDepth: () => { },
 });
 
 // ------------------------------------------------------------------------------
@@ -204,16 +209,16 @@ const AccordionItemContent: FC<AccordionItemProps> = ({ item, index }) => {
           transform: [
             depth
               ? {
-                  scale: isExpanded ? 1 : 0.9,
-                }
+                scale: isExpanded ? 1 : 0.9,
+              }
               : {
-                  scale: 1,
-                },
+                scale: 1,
+              },
           ],
         },
       ]}
     >
-      <StyledAnimatedView
+      <Animated.View
         layout={LAYOUT_TRANSITION}
         className={cn(
           'bg-surface overflow-hidden',
@@ -221,9 +226,9 @@ const AccordionItemContent: FC<AccordionItemProps> = ({ item, index }) => {
           index === 0 && !isExpanded && 'rounded-t-2xl',
           // Last item gets rounded bottom corners
           index === accordionData.length - 1 &&
-            !isExpanded &&
-            !isBeforeSelected &&
-            'rounded-b-3xl',
+          !isExpanded &&
+          !isBeforeSelected &&
+          'rounded-b-3xl',
           // Item before selected: rounded bottom corners
           isBeforeSelected && 'rounded-b-2xl',
           // Selected item: full border with all corners rounded
@@ -233,35 +238,54 @@ const AccordionItemContent: FC<AccordionItemProps> = ({ item, index }) => {
           // Spacing for selected items
           isExpanded && index === 0 && cn('mb-6', depth && 'mb-4'),
           isExpanded &&
-            index > 0 &&
-            index < accordionData.length - 1 &&
-            cn('my-6', depth && 'my-4'),
+          index > 0 &&
+          index < accordionData.length - 1 &&
+          cn('my-6', depth && 'my-4'),
           isExpanded &&
-            index === accordionData.length - 1 &&
-            cn('mt-6', depth && 'mt-4')
+          index === accordionData.length - 1 &&
+          cn('mt-6', depth && 'mt-4')
         )}
       >
         <Accordion.Trigger className="px-5">
           <View className={classNames.triggerContentContainer}>
-            {item.icon}
-            <AppText className={classNames.triggerTitle}>{item.title}</AppText>
+            <Avatar alt="restaurante" size="sm" variant="soft" color="default">
+              <Avatar.Image source={require('@/assets/images/restaurante1.png')} />
+              <Avatar.Fallback>A</Avatar.Fallback>
+            </Avatar>
+            <AppText className="font-titulo text-foreground text-lg">
+              Alitas
+            </AppText>
           </View>
-          <Accordion.Indicator>
-            <CustomIndicator />
-          </Accordion.Indicator>
+          <View className="flex flex-row gap-2 items-center">
+            <AppText className="text-normal text-foreground">3 itens</AppText>
+            {!isExpanded && (
+              <Button variant="destructive-soft" className="bg-danger-soft" size="sm">
+                <Trash color={cores.danger} />
+              </Button>
+            )}
+            <Accordion.Indicator />
+          </View>
         </Accordion.Trigger>
+
+
+
         <Accordion.Content className="px-5">
-          <AppText className={classNames.contentText}>{item.content}</AppText>
+          <CardPedido/>
+          <Divider />
+          <CardPedido/>
+          <Divider />
+          <CardPedido/>
+
         </Accordion.Content>
-      </StyledAnimatedView>
+      </Animated.View>
       {showDivider && (
-        <StyledAnimatedView
+        <Animated.View
           layout={LAYOUT_TRANSITION}
           entering={FadeIn.duration(200)}
           className={cn('px-3 bg-surface', depth && 'pb-3 -mb-3')}
         >
           <Divider />
-        </StyledAnimatedView>
+        </Animated.View>
       )}
     </Animated.View>
   );

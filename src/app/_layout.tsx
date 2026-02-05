@@ -5,8 +5,8 @@ import {
   Inter_700Bold,
   useFonts,
 } from '@expo-google-fonts/inter';
-import { Slot } from 'expo-router';
-import { HeroUINativeProvider } from 'heroui-native';
+import { Redirect, Slot } from 'expo-router';
+import { HeroUINativeProvider, ToastProvider } from 'heroui-native';
 import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -20,6 +20,14 @@ import {
 } from 'react-native-reanimated';
 import '../../global.css';
 import { AppThemeProvider } from '../contexts/app-theme-context';
+import MinhaInformacao from './(home)/minhainformacao';
+import Auth from './(auth)/auth';
+import { AppSettingsProvider } from '../contexts/app-settings-context';
+import { AuthProvider } from '../config/AuthContext';
+import { useAppSettings } from '../helpers/hooks/useAppSettings';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from '../config/queryClient';
+import { CarrinhoProvider } from '../contexts/carrinhoContext';
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -44,22 +52,30 @@ function AppContent() {
     ),
     []
   );
+  const value = useAppSettings();
 
   return (
     <AppThemeProvider>
-      <HeroUINativeProvider
-        config={{
-          toast: {
-            contentWrapper,
-          },
-          devInfo: {
-            stylingPrinciples: false,
-          },
-        }}
-      >
-        <Slot />
-      </HeroUINativeProvider>
-    </AppThemeProvider>
+      <AuthProvider>
+        <AppSettingsProvider>
+          <QueryClientProvider client={queryClient}>
+            <CarrinhoProvider>
+              <HeroUINativeProvider
+                config={{
+                  toast: {
+                    contentWrapper,
+                  },
+                }}
+              >
+                <ToastProvider>
+                  <Slot />
+                </ToastProvider>
+              </HeroUINativeProvider>
+            </CarrinhoProvider>
+          </QueryClientProvider>
+        </AppSettingsProvider>
+      </AuthProvider>
+    </AppThemeProvider >
   );
 }
 
@@ -69,14 +85,25 @@ export default function Layout() {
     Inter_500Medium,
     Inter_600SemiBold,
     Inter_700Bold,
+    SpaceMono: require('@/assets/fonts/SpaceMono-Regular.ttf'),
+    RubikDirtRegular: require('@/assets/fonts/RubikDirt-Regular.ttf'),
+    "QuickSand-Bold": require('@/assets/fonts/Quicksand-Bold.ttf'),
+    "QuickSand-Medium": require('@/assets/fonts/Quicksand-Medium.ttf'),
+    "QuickSand-Regular": require('@/assets/fonts/Quicksand-Regular.ttf'),
+    "QuickSand-SemiBold": require('@/assets/fonts/Quicksand-SemiBold.ttf'),
+    "QuickSand-Light": require('@/assets/fonts/Quicksand-Light.ttf'),
+    "RubikDirt-Regular": require('@/assets/fonts/RubikDirt-Regular.ttf'),
+    "OleoScript-Bold": require('@/assets/fonts/OleoScript-Bold.ttf'),
+    "OleoScript-Regular": require('@/assets/fonts/OleoScript-Regular.ttf')
   });
 
   if (!fonts) {
     return null;
   }
 
+
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={styles.root} >
       <KeyboardProvider>
         <AppContent />
       </KeyboardProvider>

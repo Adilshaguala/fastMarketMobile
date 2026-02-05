@@ -10,7 +10,7 @@ import { type FC, type RefObject } from 'react';
 import { withUniwind } from 'uniwind';
 import { simulatePress } from '../../../helpers/utils/simulate-press';
 import { AppText } from '../../app-text';
-import { popoverAnimation } from './constants';
+import { progressAnimationConfigs } from './constants';
 import { className } from './styles';
 
 const StyledEntypo = withUniwind(Entypo);
@@ -24,7 +24,7 @@ export const Plan: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
   const themeColorForeground = useThemeColor('foreground');
 
   return (
-    <Popover animation={popoverAnimation}>
+    <Popover>
       <Popover.Trigger ref={triggerRef}>
         <Button
           variant="secondary"
@@ -40,7 +40,7 @@ export const Plan: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
           </AppText>
         </Button>
       </Popover.Trigger>
-      <Popover.Portal>
+      <Popover.Portal progressAnimationConfigs={progressAnimationConfigs}>
         <Popover.Content className={className.popoverContent} placement="top">
           <Popover.Arrow
             stroke={themeColorForeground}

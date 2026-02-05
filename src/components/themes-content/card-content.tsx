@@ -7,7 +7,16 @@ import { AppText } from '../app-text';
 export const CardContent = () => {
   return (
     <View className="flex-row gap-4">
-      <PressableFeedback className="flex-1 aspect-[1/1.3] rounded-3xl">
+      <PressableFeedback
+        feedbackVariant="ripple"
+        className="flex-1 aspect-[1/1.3] rounded-3xl"
+        animation={{
+          ripple: {
+            backgroundColor: { value: '#fecdd3' },
+            opacity: { value: [0, 0.2, 0] },
+          },
+        }}
+      >
         <Card className="flex-1">
           <View className="flex-1 gap-4">
             <Card.Header>
@@ -23,7 +32,7 @@ export const CardContent = () => {
               />
             </Card.Header>
             <Card.Body className="flex-1">
-              <Card.Title>Indie Hackers</Card.Title>
+              <Card.Label>Indie Hackers</Card.Label>
               <Card.Description className="text-sm">
                 148 members
               </Card.Description>
@@ -36,14 +45,16 @@ export const CardContent = () => {
             </Card.Footer>
           </View>
         </Card>
-        <PressableFeedback.Ripple
-          animation={{
-            backgroundColor: { value: '#fecdd3' },
-            opacity: { value: [0, 0.2, 0] },
-          }}
-        />
       </PressableFeedback>
-      <PressableFeedback className="flex-1 aspect-[1/1.3] rounded-3xl">
+      <PressableFeedback
+        feedbackVariant="ripple"
+        className="flex-1 aspect-[1/1.3] rounded-3xl"
+        animation={{
+          ripple: {
+            backgroundColor: { value: '#67e8f9' },
+          },
+        }}
+      >
         <Card className="flex-1">
           <View className="flex-1 gap-4">
             <Card.Header>
@@ -59,7 +70,7 @@ export const CardContent = () => {
               />
             </Card.Header>
             <Card.Body className="flex-1">
-              <Card.Title>AI Builders</Card.Title>
+              <Card.Label>AI Builders</Card.Label>
               <Card.Description className="text-sm">
                 362 members
               </Card.Description>
@@ -72,11 +83,6 @@ export const CardContent = () => {
             </Card.Footer>
           </View>
         </Card>
-        <PressableFeedback.Ripple
-          animation={{
-            backgroundColor: { value: '#67e8f9' },
-          }}
-        />
       </PressableFeedback>
     </View>
   );

@@ -68,17 +68,11 @@ export const PreviewCard: FC<PreviewCardProps> = ({
             source={{ uri: image }}
             className="absolute inset-0 rounded-xl"
           />
-          <Chip className="bg-danger rounded-md">
-            <Chip.Label className="text-white font-semibold">
-              Live • {liveCount}
-            </Chip.Label>
-          </Chip>
         </Card.Body>
         <Card.Footer>
           <Card.Title className="font-semibold">{title}</Card.Title>
           <Card.Description>
-            <AppText className="text-blue-500 font-medium">{category}</AppText>{' '}
-            • {brands}
+            <AppText className=" font-medium">{category}</AppText>
           </Card.Description>
         </Card.Footer>
       </Card>

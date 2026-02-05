@@ -119,7 +119,9 @@ export const Status: FC = () => {
         </Chip>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <DialogBlurBackdrop />
+        <Dialog.Overlay isDefaultAnimationDisabled>
+          <DialogBlurBackdrop />
+        </Dialog.Overlay>
         <Dialog.Content>
           <DialogHeader>Status</DialogHeader>
           <RadioGroup value={value} onValueChange={setValue} className="gap-7">

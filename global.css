@@ -7,3 +7,53 @@
 @import './themes/sky.css';
 
 @source './node_modules/heroui-native/lib';
+
+/* Definir as fontes */
+@theme {
+    --font-normal: 'QuickSand-Regular';
+    --font-medium: 'QuickSand-SemiBold';
+    --font-semibold: 'QuickSand-Bold';
+    --font-titulo: 'OleoScript-Bold';
+    --font-grafite: 'RubikDirt-Regular';
+}
+
+
+@layer theme {
+    @variant light {
+        --accent: oklch(0.6461 0.1943 41.12);
+        --success: oklch(0.65 0.15 155);
+    }
+
+    @variant dark {
+        --accent: oklch(0.8923 0.1857 100.36);
+        --success: oklch(0.75 0.12 155);
+    }
+}
+
+@layer components {
+  .cabecalho-p {
+    font-family: var(--font-semibold);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 40px;
+    letter-spacing: -0.5px;
+    color: var(--foreground);
+  }
+
+  .cabecalho-titulo {
+    font-family: var(--font-titulo);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 40px;
+    letter-spacing: -0.5px;
+    color: var(--foreground);
+  }
+
+  .cabecalho-grafite {
+    font-family: var(--font-grafite);
+    font-size: 44px;
+    font-weight: 400;
+    line-height: 36px;
+    color: var(--foreground);
+  }
+}

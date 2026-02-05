@@ -107,7 +107,9 @@ export const Assignee: FC = () => {
         </Chip>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <DialogBlurBackdrop />
+        <Dialog.Overlay isDefaultAnimationDisabled>
+          <DialogBlurBackdrop />
+        </Dialog.Overlay>
         <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={24}>
           <Dialog.Content
             style={{ marginTop: insetTop, height: dialogContentHeight }}

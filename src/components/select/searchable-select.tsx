@@ -1,7 +1,7 @@
 import {
   Divider,
   Select,
-  useSelectAnimation,
+  useSelect,
   useThemeColor,
   type SelectTriggerRef,
 } from 'heroui-native';
@@ -31,7 +31,7 @@ const US_STATES: SelectOption[] = [
 ];
 
 const AnimatedTextInputBorder: FC = () => {
-  const { progress } = useSelectAnimation();
+  const { progress } = useSelect();
 
   const rContainerStyle = useAnimatedStyle(() => {
     const opacity = interpolate(progress.value, [0, 1, 2], [0, 1, 0]);
