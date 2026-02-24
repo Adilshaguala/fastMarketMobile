@@ -1,4 +1,4 @@
-import { Card, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
+﻿import { Card, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
 import { Image, View } from "react-native";
 import { AppText } from "./app-text";
 import { MapPin, Play } from "lucide-react-native";

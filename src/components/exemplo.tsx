@@ -1,4 +1,4 @@
-// components/DepthAccordion.tsx
+﻿// components/DepthAccordion.tsx
 import { Accordion } from 'heroui-native';
 import { View, Text } from 'react-native';
 import { useColors } from '../func/cores';

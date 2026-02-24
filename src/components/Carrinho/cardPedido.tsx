@@ -1,7 +1,6 @@
-import { Button, Card, Checkbox, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
+﻿import { Button, Card, Checkbox, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
 import { Image, View } from "react-native";
 import { Banknote, CircleMinus, CirclePlus, Clock, Trash2 } from "lucide-react-native";
-import { useState } from "react";
 import { AppText } from "../app-text";
 import { ItemPedidoProps } from "../Props";
 import { useCarrinho } from "@/src/contexts/carrinhoContext";
@@ -20,40 +19,24 @@ export default function CardPedido({
   isLoading: externalLoading 
 }: CardPedidoComponentProps) {
   const { atualizarQuantidade, removerItem } = useCarrinho();
-  const [isUpdating, setIsUpdating] = useState(false);
   
   const colorForeground = useThemeColor('foreground');
   const colorAccent = useThemeColor('accent');
   const colorSurfaceForeground = useThemeColor('surface');
   const colorDanger = useThemeColor("danger");
   
-  const isLoading = externalLoading || isUpdating;
+  const isLoading = externalLoading ?? false;
 
-  const handleIncrementar = async () => {
-    setIsUpdating(true);
-    try {
-      await atualizarQuantidade(item.documentId, item.quantidade + 1);
-    } finally {
-      setIsUpdating(false);
-    }
+  const handleIncrementar = () => {
+    void atualizarQuantidade(item.documentId, item.quantidade + 1);
   };
 
-  const handleDecrementar = async () => {
-    setIsUpdating(true);
-    try {
-      await atualizarQuantidade(item.documentId, item.quantidade - 1);
-    } finally {
-      setIsUpdating(false);
-    }
+  const handleDecrementar = () => {
+    void atualizarQuantidade(item.documentId, item.quantidade - 1);
   };
 
-  const handleRemover = async () => {
-    setIsUpdating(true);
-    try {
-      await removerItem(item.documentId);
-    } finally {
-      setIsUpdating(false);
-    }
+  const handleRemover = () => {
+    void removerItem(item.documentId);
   };
 
   const imagemSource = item.prato.imagem 
@@ -118,7 +101,7 @@ export default function CardPedido({
                     size="sm" 
                     variant="ghost"
                     onPress={handleDecrementar}
-                    isDisabled={isUpdating}
+                    
                   >
                     <CircleMinus fill={colorForeground} color={colorSurfaceForeground} />
                   </Button>
@@ -130,7 +113,7 @@ export default function CardPedido({
                     size="sm" 
                     variant="ghost"
                     onPress={handleIncrementar}
-                    isDisabled={isUpdating}
+                    
                   >
                     <CirclePlus fill={colorForeground} color={colorSurfaceForeground} />
                   </Button>
@@ -143,7 +126,7 @@ export default function CardPedido({
                   className="bg-danger-soft" 
                   size="sm"
                   onPress={handleRemover}
-                  isDisabled={isUpdating}
+                  
                 >
                   <Trash2 color={colorDanger} />
                 </Button>

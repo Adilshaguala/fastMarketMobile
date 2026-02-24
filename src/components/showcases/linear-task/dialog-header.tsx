@@ -1,4 +1,4 @@
-import { Dialog, useThemeColor } from 'heroui-native';
+﻿import { Dialog, useThemeColor } from 'heroui-native';
 import { type FC, type PropsWithChildren } from 'react';
 import { View } from 'react-native';
 import { AppText } from '../../app-text';

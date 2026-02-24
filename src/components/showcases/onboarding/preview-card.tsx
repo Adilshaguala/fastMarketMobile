@@ -1,6 +1,11 @@
 import { Card, Chip, cn } from 'heroui-native';
 import { type FC } from 'react';
-import { Image, useWindowDimensions, View } from 'react-native';
+import {
+  Image,
+  type ImageSourcePropType,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   type SharedValue,
@@ -13,7 +18,7 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 export type PreviewCardProps = {
   index: number;
   title: string;
-  image: string;
+  image: ImageSourcePropType;
   liveCount: number;
   category: string;
   brands: string;
@@ -64,9 +69,11 @@ export const PreviewCard: FC<PreviewCardProps> = ({
         )}
       >
         <Card.Body className="flex-1 p-2 mb-4">
-          <Image
-            source={{ uri: image }}
-            className="absolute inset-0 rounded-xl"
+          <Image source={image} className="absolute inset-0 rounded-xl"
+            style={{
+              width: itemWidth-60,
+              height: 260
+            }}
           />
         </Card.Body>
         <Card.Footer>

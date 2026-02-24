@@ -1,7 +1,7 @@
-import React, { createContext, useCallback, useContext, useMemo } from 'react';
+﻿import React, { createContext, useCallback, useContext, useMemo } from 'react';
 import { Uniwind, useUniwind } from 'uniwind';
 
-type ThemeName =
+export type ThemeName =
   | 'light'
   | 'dark'
   | 'lavender-light'

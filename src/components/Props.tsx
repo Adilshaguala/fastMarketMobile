@@ -6,9 +6,13 @@ export interface CardProdutoProps {
     nome?: string;
     preco?: number;
     rating?: number;
+    tempoEntrega?: number;
     imagem?: any;
+    categorias?: { documentId?: string; nome?: string }[];
     onPress?: () => void;
     onAdicionar?: () => void;
+    user_likes?: any[];
+    users_like?: any[];
 }
 
 export interface CardRestauranteProps {
@@ -18,7 +22,10 @@ export interface CardRestauranteProps {
     localizacao?: string;
     rating?: number;
     logotipo?: any;
+    telefone?: string;
     onPress?: () => void;
+    user_likes?: any[];
+    users_like?: any[];
 }
 export interface ShowComidasProps {
     onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
@@ -47,6 +54,8 @@ export interface RestauranteProps {
     email?: string;
     latitude?: string;
     longitude?: string;
+    user_likes?: any[];
+    users_like?: any[];
 }
 
 export interface ComidaProps {
@@ -61,6 +70,8 @@ export interface ComidaProps {
     entregaPreco?: number;
     restaurante?: CardRestauranteProps | null;
     produtosRelacionados?: CardProdutoProps[];
+    user_likes?: any[];
+    users_like?: any[];
 }
 
 export interface Cardapio {
@@ -105,7 +116,12 @@ export interface CardProdutoProps {
   nome?: string;
   preco?: number;
   rating?: number;
+  tempoEntrega?: number;
   imagem?: any;
+  restauranteId?: string;
+  categorias?: { documentId?: string; nome?: string }[];
+  user_likes?: any[];
+  users_like?: any[];
 }
 
 export interface CardRestauranteProps {
@@ -115,6 +131,9 @@ export interface CardRestauranteProps {
   localizacao?: string;
   rating?: number;
   logotipo?: any;
+  telefone?: string;
+  user_likes?: any[];
+  users_like?: any[];
 }
 
 export interface ItemPedidoProps {
@@ -123,6 +142,7 @@ export interface ItemPedidoProps {
   quantidade: number;
   estado: EstadoItem;
   subtotal: number;
+  selecionado?: boolean;
 }
 
 export interface PedidoProps {
@@ -132,20 +152,28 @@ export interface PedidoProps {
   estado: EstadoPedido;
   total: number;
   submetido: boolean;
+  selecionado?: boolean;
   valorEntrega: number;
   desconto: number;
   createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface CarrinhoContextType {
   pedidos: PedidoProps[];
   loading: boolean;
   error: string | null;
-  adicionarItem: (pratoId: string, restauranteId: string) => Promise<void>;
+  adicionarItem: (
+    pratoId: string,
+    restauranteId: string,
+    pratoSnapshot?: { nome?: string; preco?: number; imagem?: any }
+  ) => Promise<void>;
   removerItem: (itemId: string) => Promise<void>;
   atualizarQuantidade: (itemId: string, quantidade: number) => Promise<void>;
+  atualizarSelecaoItem: (itemId: string, selecionado: boolean) => Promise<void>;
+  atualizarSelecaoPedido: (pedidoId: string, selecionado: boolean) => Promise<void>;
   submeterPedidos: (pedidoIds: string[]) => Promise<void>;
-  recarregar: () => Promise<void>;
+  recarregar: (silent?: boolean) => Promise<void>;
   apagarPedidoCompleto: (pedidoId: string) => Promise <void>
   
 }

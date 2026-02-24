@@ -1,4 +1,4 @@
-import { Select, useSelect } from 'heroui-native';
+﻿import { Select, useSelect } from 'heroui-native';
 import { type FC, type PropsWithChildren } from 'react';
 import { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 

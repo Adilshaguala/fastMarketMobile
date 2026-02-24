@@ -1,4 +1,4 @@
-import { Tabs, usePathname, useSegments } from "expo-router";
+﻿import { Tabs, usePathname, useSegments } from "expo-router";
 import { HomeIcon, ShoppingCartIcon, UserCircle2Icon } from "lucide-react-native";
 import { useAppTheme } from "@/src/contexts/app-theme-context";
 import { useThemeColor } from "heroui-native";

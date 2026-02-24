@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import axios from 'axios';
 
-const API_URL = 'https://beneficial-birds-f73c5d611d.strapiapp.com';
+const API_URL = 'https://harmonious-sparkle-6f66d8603f.strapiapp.com';
 
 const api = axios.create({
   baseURL: API_URL,

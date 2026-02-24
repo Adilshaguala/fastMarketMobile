@@ -1,4 +1,4 @@
-// components/IPInput.tsx
+﻿// components/IPInput.tsx
 import { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { View } from 'react-native';
 import { TextField } from 'heroui-native';
@@ -70,7 +70,7 @@ const IPInput = forwardRef<IPInputRef, IPInputProps>(
 
     // Validar IP completo - RETORNA BOOLEAN
     const isValidIP = (): boolean => {
-      // Verifica se todos estão preenchidos
+      // Verifica se todos estáo preenchidos
       if (!octeto1 || !octeto2 || !octeto3 || !octeto4) {
         return false;
       }
@@ -83,15 +83,15 @@ const IPInput = forwardRef<IPInputRef, IPInputProps>(
         parseInt(octeto4, 10),
       ];
 
-      // Verifica se todos são válidos (0-255)
+      // Verifica se todos sóo válidos (0-255)
       return !nums.some((num) => isNaN(num) || num < 0 || num > 255);
     };
 
     // Validar e setar mensagem de erro
     const validateWithError = (): boolean => {
-      // Verifica se todos estão preenchidos
+      // Verifica se todos estáo preenchidos
       if (!octeto1 || !octeto2 || !octeto3 || !octeto4) {
-        setError('Todos os campos são obrigatórios');
+        setError('Todos os campos sóo obrigatórios');
         return false;
       }
 
@@ -103,7 +103,7 @@ const IPInput = forwardRef<IPInputRef, IPInputProps>(
         parseInt(octeto4, 10),
       ];
 
-      // Verifica se todos são válidos
+      // Verifica se todos sóo válidos
       if (nums.some((num) => isNaN(num) || num < 0 || num > 255)) {
         setError('Valores devem estar entre 0 e 255');
         return false;

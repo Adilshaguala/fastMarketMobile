@@ -1,4 +1,4 @@
-/* eslint-disable react-native/no-inline-styles */
+﻿/* eslint-disable react-native/no-inline-styles */
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView, type BlurViewProps } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';

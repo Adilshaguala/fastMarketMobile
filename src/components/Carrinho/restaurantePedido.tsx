@@ -1,13 +1,12 @@
-import { Accordion, Avatar, Button, Checkbox, Divider, useThemeColor } from "heroui-native";
+﻿import { Accordion, Avatar, Button, Checkbox, Divider, useThemeColor } from "heroui-native";
 import { Trash } from "lucide-react-native";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { View } from "react-native";
 import { AppText } from "../app-text";
 import { PedidoProps } from "../Props";
 import { useCarrinho } from "@/src/contexts/carrinhoContext";
 import CardPedido from "./cardPedido";
 import { FaturaRestaurante } from "./restauranteFatura";
-import { apagarPedido } from "@/src/config/confStrapi";
 
 interface RestaurantePedidosProps {
   pedido: PedidoProps;
@@ -23,21 +22,14 @@ export default function RestaurantePedidos({
   onSelectAll 
 }: RestaurantePedidosProps) {
   const colorDanger = useThemeColor('danger');
-  const { removerItem } = useCarrinho();
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { apagarPedidoCompleto } = useCarrinho();
 
   const allItemsSelected = useMemo(() => {
     return pedido.itens.every(item => selectedItems.includes(item.documentId));
   }, [pedido.itens, selectedItems]);
 
-  const handleDeleteAll = async () => {
-    setIsDeleting(true);
-    try {
-      await apagarPedido(pedido.documentId)
-      await Promise.all(pedido.itens.map(item => removerItem(item.documentId)));
-    } finally {
-      setIsDeleting(false);
-    }
+  const handleDeleteAll = () => {
+    void apagarPedidoCompleto(pedido.documentId);
   };
 
   const imagemSource = pedido.restaurante?.logotipo 
@@ -78,7 +70,7 @@ export default function RestaurantePedidos({
                   className="bg-danger-soft" 
                   size="sm"
                   onPress={handleDeleteAll}
-                  isDisabled={isDeleting}
+                  
                 >
                   <Trash color={colorDanger} />
                 </Button>

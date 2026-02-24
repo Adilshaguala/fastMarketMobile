@@ -3,23 +3,24 @@ import { useAuth } from "@/src/config/AuthContext";
 import { atualizarPerfil } from "@/src/config/confStrapi";
 import { useColors } from "@/src/func/cores";
 import { getErrorMessage, isEmpty, isValidEmail } from "@/src/func/utilitarios";
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from "expo-linear-gradient";
-import { Button, Popover, ScrollShadow, Spinner, TextField, useToast } from "heroui-native";
-import { AtSign, Phone, User, X } from "lucide-react-native";
+import { Button, Popover, PressableFeedback, ScrollShadow, Spinner, TextField, useThemeColor } from "heroui-native";
+import { AtSign, Phone, User, UserPen, X } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { useFeedback } from "@/src/contexts/feedback-context";
 
 interface PopoverEditarPerfilProps {
-    isOpen: boolean;
-    onClose: () => void;
     onSuccess?: () => void;
 }
 
-export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: PopoverEditarPerfilProps) {
+export default function PopoverEditarPerfil({ onSuccess }: PopoverEditarPerfilProps) {
     const cores = useColors();
+    const colorAccent = useThemeColor("accent");
     const { user, refreshUser } = useAuth();
-    const { toast } = useToast();
+    const { success, danger } = useFeedback();
+
+    const [isOpen, setIsOpen] = useState(false);
 
     const [username, setUsername] = useState(user?.username || '');
     const [email, setEmail] = useState(user?.email || '');
@@ -72,33 +73,17 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
     };
 
     const showSuccessToast = () => {
-        toast.show({
-            variant: 'success',
+        success({
             label: 'Perfil atualizado',
             description: 'Os seus dados foram atualizados com sucesso',
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/success.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     };
 
     const showErrorToast = (description: string) => {
-        toast.show({
-            variant: 'danger',
+        danger({
             label: 'Erro ao atualizar',
-            description: description,
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/error.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
+            description,
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     };
 
     const handleAtualizar = async () => {
@@ -125,7 +110,7 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
 
             showSuccessToast();
             onSuccess?.();
-            onClose();
+            handleClose();
         } catch (error) {
             showErrorToast(getErrorMessage(error));
         } finally {
@@ -141,7 +126,7 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
         setEndereco(user?.endereco || '');
         setUsernameTouched(false);
         setEmailTouched(false);
-        onClose();
+        setIsOpen(false);
     };
 
     useEffect(() => {
@@ -156,9 +141,33 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
         }
     }, [email, emailTouched]);
 
+    const handleOpenChange = (open: boolean) => {
+        if (!open) {
+            handleClose();
+            return;
+        }
+        setIsOpen(true);
+    };
+
     return (
-        <Popover isOpen={isOpen} onOpenChange={(open) => !open && handleClose()}>
-            <Popover.Content className="w-[90%] max-h-[80%] p-0">
+        <Popover isOpen={isOpen} onOpenChange={handleOpenChange}>
+            <Popover.Trigger asChild>
+                <PressableFeedback className="rounded-3xl">
+                    <PressableFeedback.Ripple />
+                    <View className="rounded-3xl p-5 flex flex-row items-center gap-2">
+                        <UserPen color={colorAccent} />
+                        <AppText className="text-foreground font-semibold flex-1">
+                            Suas informações
+                        </AppText>
+                        <AppText className="text-muted-foreground text-sm">
+                            Editar
+                        </AppText>
+                    </View>
+                </PressableFeedback>
+            </Popover.Trigger>
+            <Popover.Portal>
+                <Popover.Overlay className="bg-background/35" />
+                <Popover.Content className="w-[90%] max-h-[80%] p-0">
                 <KeyboardAvoidingView behavior="padding" className="flex-1">
                     {/* Header */}
                     <View className="flex flex-row justify-between items-center p-4 border-b border-surface">
@@ -179,7 +188,7 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
                     <ScrollShadow LinearGradientComponent={LinearGradient} className="flex-1">
                         <ScrollView className="p-4" showsVerticalScrollIndicator={false}>
                             <View className="flex gap-4">
-                                {/* Username */}
+                                {/* Nome de usuário */}
                                 <TextField
                                     isRequired
                                     isInvalid={usernameInvalid && usernameTouched}
@@ -292,6 +301,7 @@ export default function PopoverEditarPerfil({ isOpen, onClose, onSuccess }: Popo
                     </View>
                 </KeyboardAvoidingView>
             </Popover.Content>
-        </Popover>
+        </Popover.Portal>
+    </Popover>
     );
 }

@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+﻿import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,11 +11,11 @@ import {
   Spinner,
   useThemeColor,
 } from 'heroui-native';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
-import { CircleMinus, CirclePlus, Clock, Heart, Share, Trash2, Truck } from 'lucide-react-native';
+import { CircleMinus, CirclePlus, Clock, Heart, Home, Share, Trash2, Truck } from 'lucide-react-native';
 import ParallaxScrollView from '@/src/components/showcases/cooking-onboarding/parallax-scroll-view';
 import { AppText } from '@/src/components/app-text';
 import { ThemeToggle } from '@/src/components/theme-toggle';
@@ -23,11 +23,14 @@ import { useColors } from '@/src/func/cores';
 import StarRating from '@/src/components/starRating';
 import CardRestaurante from '@/src/components/CardRestaurante';
 import CardComidas from '@/src/components/CardComidas';
-import { useEffect, useState } from 'react';
-import { buscarProdutoPorId } from '@/src/config/confStrapi';
+import { useEffect, useMemo, useState } from 'react';
+import { alternarLikePrato, buscarProdutoPorId, getCachedPrato, isLikedByUser } from '@/src/config/confStrapi';
 import { ComidaProps } from '@/src/components/Props';
 import { ScrollShadow } from 'heroui-native';
+import { sharePrato } from '@/src/helpers/utils/share';
 import { useCarrinho } from '@/src/contexts/carrinhoContext';
+import { useAuth } from '@/src/config/AuthContext';
+import { useFeedback } from '@/src/contexts/feedback-context';
 
 const StyledAnimatedView = withUniwind(Animated.View);
 const StyledFeather = withUniwind(Feather);
@@ -36,46 +39,81 @@ export default function PratoDetalhes() {
   const themeColorBackground = useThemeColor('background');
   const { documentId } = useLocalSearchParams<{ documentId: string }>();
   const { adicionarItem, atualizarQuantidade, removerItem, pedidos } = useCarrinho();
+  const { user } = useAuth();
+  const { success, danger } = useFeedback();
 
   const cores = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [isLoading, setIsLoading] = useState(true);
-  const [isAdding, setIsAdding] = useState(false);
+  const [isLikeLoading, setIsLikeLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [dados, setDados] = useState<ComidaProps | null>(null);
-  const [produtoNaoEncotrado, setProdutoNaoEncotrado] = useState(false);
+  const [produtoNaoEncontrado, setProdutoNaoEncontrado] = useState(false);
 
   // ✅ Busca a quantidade atual do item no carrinho
   const itemNoCarrinho = pedidos
     .flatMap(p => p.itens)
     .find(item => item.prato.documentId === documentId);
-  
-  const quantidadeAtual = itemNoCarrinho?.quantidade || 0;
 
-  const carregarDadosComida = async () => {
+  const quantidadeAtual = itemNoCarrinho?.quantidade || 0;
+  const likesDoPrato = useMemo(
+    () => dados?.users_like ?? dados?.user_likes ?? [],
+    [dados?.user_likes, dados?.users_like]
+  );
+  const pratoCurtido = useMemo(
+    () => isLikedByUser(likesDoPrato, user),
+    [likesDoPrato, user]
+  );
+
+  const carregarDadosComida = async (options?: { silent?: boolean }) => {
     try {
-      setIsLoading(true);
+      if (!options?.silent) {
+        setIsLoading(true);
+      }
       const prato = await buscarProdutoPorId(documentId);
       console.log('Prato carregado:', prato);
-      setDados(prato);
-      
-      if (!prato) {
-        setProdutoNaoEncotrado(true);
+      if (prato) {
+        setDados(prato);
+        setProdutoNaoEncontrado(false);
+      } else if (!options?.silent) {
+        setProdutoNaoEncontrado(true);
       }
     } catch (error) {
-      setProdutoNaoEncotrado(true);
+      if (!options?.silent) {
+        setProdutoNaoEncontrado(true);
+      }
       console.error('Erro ao carregar dados:', error);
     } finally {
-      setIsLoading(false);
+      if (!options?.silent) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    carregarDadosComida();
+    let isMounted = true;
+    (async () => {
+      const cached = await getCachedPrato(documentId);
+      if (cached && isMounted) {
+        setDados(cached);
+        setIsLoading(false);
+      }
+      await carregarDadosComida({ silent: !!cached });
+    })();
     console.log(`id do prato adicionado ${documentId}`)
+    return () => {
+      isMounted = false;
+    };
   }, [documentId]);
 
-  const handleAdicionar = async () => {
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await carregarDadosComida();
+    setRefreshing(false);
+  };
+
+  const handleAdicionar = () => {
     console.log(`id do prato adicionado ${documentId}`)
 
     if (!documentId) {
@@ -93,67 +131,78 @@ export default function PratoDetalhes() {
       return;
     }
 
-    try {
-      setIsAdding(true);
-      
-      if (itemNoCarrinho) {
-        // Se já existe, aumenta a quantidade
-        const novaQuantidade = itemNoCarrinho.quantidade + 1;
-        await atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
-      } else {
-        // Se não existe, adiciona ao carrinho
-        await adicionarItem(documentId, dados.restaurante.documentId);
-      }
-    } catch (error) {
-      console.error('Erro ao adicionar item:', error);
-    } finally {
-      setIsAdding(false);
-    }
-  };
-
-  const handleDiminuir = async () => {
-    if (!itemNoCarrinho) return;
-
-    try {
-      setIsAdding(true);
-      
-      if (itemNoCarrinho.quantidade > 1) {
-        const novaQuantidade = itemNoCarrinho.quantidade - 1;
-        await atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
-      } else {
-        await removerItem(itemNoCarrinho.documentId);
-      }
-    } catch (error) {
-      console.error('Erro ao diminuir quantidade:', error);
-    } finally {
-      setIsAdding(false);
-    }
-  };
-
-  const handleAumentar = async () => {
-    if (!itemNoCarrinho) return;
-
-    try {
-      setIsAdding(true);
+    if (itemNoCarrinho) {
       const novaQuantidade = itemNoCarrinho.quantidade + 1;
-      await atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
-    } catch (error) {
-      console.error('Erro ao aumentar quantidade:', error);
-    } finally {
-      setIsAdding(false);
+      void atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
+    } else {
+      void adicionarItem(documentId, dados.restaurante.documentId, {
+        nome: dados.nome,
+        preco: dados.preco,
+        imagem: dados.imagem,
+      });
     }
   };
 
-  const handleRemover = async () => {
+  const handleDiminuir = () => {
     if (!itemNoCarrinho) return;
 
+    if (itemNoCarrinho.quantidade > 1) {
+      const novaQuantidade = itemNoCarrinho.quantidade - 1;
+      void atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
+    } else {
+      void removerItem(itemNoCarrinho.documentId);
+    }
+  };
+
+  const handleAumentar = () => {
+    if (!itemNoCarrinho) return;
+
+    const novaQuantidade = itemNoCarrinho.quantidade + 1;
+    void atualizarQuantidade(itemNoCarrinho.documentId, novaQuantidade);
+  };
+
+  const handleRemover = () => {
+    if (!itemNoCarrinho) return;
+
+    void removerItem(itemNoCarrinho.documentId);
+  };
+
+  const handleAlternarLike = async () => {
+    if (!documentId || isLikeLoading) return;
+
+    if (!user) {
+      danger({
+        label: 'Autenticacao necessaria',
+        description: 'Inicie sessão para gerir favoritos.',
+      });
+      return;
+    }
+
+    const shouldLike = !pratoCurtido;
+    setIsLikeLoading(true);
     try {
-      setIsAdding(true);
-      await removerItem(itemNoCarrinho.documentId);
-    } catch (error) {
-      console.error('Erro ao remover item:', error);
+      const result = await alternarLikePrato(documentId, { shouldLike });
+      setDados((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          user_likes: result.likes,
+          users_like: result.likes,
+        };
+      });
+
+      success({
+        label: shouldLike ? 'Prato adicionado aos favoritos' : 'Prato removido dos favoritos',
+        duration: 1800,
+      });
+    } catch (error: any) {
+      console.error('Erro ao alternar like do prato:', error);
+      danger({
+        label: 'Erro ao atualizar favorito',
+        description: 'Não foi possível atualizar o like do prato.',
+      });
     } finally {
-      setIsAdding(false);
+      setIsLikeLoading(false);
     }
   };
 
@@ -162,7 +211,7 @@ export default function PratoDetalhes() {
     return (dados.preco * quantidadeAtual).toFixed(2);
   };
 
-  if (produtoNaoEncotrado) {
+  if (produtoNaoEncontrado) {
     return (
       <View className="flex-1 items-center justify-center bg-background p-4">
         <AppText className="font-semibold text-xl text-center mb-4">
@@ -197,13 +246,49 @@ export default function PratoDetalhes() {
         </Pressable>
         {!isLoading && (
           <View className="flex-row gap-2 items-center">
-            <Button size='sm' isIconOnly className='rounded-md dark:bg-black/0' variant='tertiary'>
+            <Button
+              size='sm'
+              isIconOnly
+              className='rounded-md dark:bg-black/0'
+              variant='tertiary'
+              onPress={() => router.push('/(home)/(tabs)/explorar')}
+            >
+              <Home color={cores.foreground} size={24} />
+            </Button>
+            <Button
+              size='sm'
+              isIconOnly
+              className='rounded-md dark:bg-black/0'
+              variant='tertiary'
+              onPress={() => {
+                if (!documentId) return;
+                void sharePrato({
+                  documentId,
+                  nome: dados?.nome,
+                  imagemUrl: dados?.imagem ?? null,
+                });
+              }}
+            >
               <Share color={cores.foreground} size={24} />
             </Button>
-            <Button size='sm' isIconOnly className='rounded-md dark:bg-black/0' variant='tertiary'>
-              <Heart color={cores.foreground} size={24} />
+            <Button
+              size='sm'
+              isIconOnly
+              className='rounded-md dark:bg-black/0'
+              variant='tertiary'
+              onPress={handleAlternarLike}
+              isDisabled={isLikeLoading}
+            >
+              {isLikeLoading ? (
+                <Spinner size='sm' />
+              ) : (
+                <Heart
+                  color={pratoCurtido ? cores.accent : cores.foreground}
+                  fill={pratoCurtido ? cores.accent : 'transparent'}
+                  size={24}
+                />
+              )}
             </Button>
-            <ThemeToggle />
           </View>
         )}
         {isLoading && (
@@ -226,6 +311,16 @@ export default function PratoDetalhes() {
             />
         }
         scrollEnabled={true}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={cores.accent}
+            colors={[cores.accent]}
+            title="Atualizando prato..."
+            titleColor={cores.foreground}
+          />
+        }
       >
         <View className='mt-5 dark:p-0'>
           <Skeleton isLoading={isLoading} className='h-7 w-[200px] rounded-full' variant='pulse'>
@@ -259,7 +354,12 @@ export default function PratoDetalhes() {
 
         <Skeleton isLoading={isLoading} className='h-7 w-[120px] my-2 rounded-full' variant='pulse'>
           {dados?.restaurante && (
-            <Pressable className="flex-row items-center mb-6">
+            <Pressable className="flex-row items-center mb-6" onPress={() => {
+              {
+                dados.restaurante &&
+                  router.push(`/(home)/detalhesRestaurante.txs/${dados.restaurante.documentId}`);
+              }
+            }}>
               <Avatar alt="restaurante" size="sm" className="size-6 border-foreground/20">
                 <Avatar.Image
                   source={dados.restaurante.logotipo ? { uri: dados.restaurante.logotipo } : require("@/assets/images/restaurante.png")}
@@ -325,7 +425,7 @@ export default function PratoDetalhes() {
                 logotipo={dados?.restaurante?.logotipo}
                 onPress={() => {
                   if (dados?.restaurante?.documentId) {
-                    //router.push(`/(home)/detalhesRestaurante/${dados.restaurante.documentId}`);
+                    router.push(`/(home)/detalhesRestaurante.txs/${dados.restaurante.documentId}`);
                   }
                 }}
               />
@@ -374,22 +474,22 @@ export default function PratoDetalhes() {
             <>
               {/* Controles de quantidade */}
               <View className="flex flex-row gap-2 items-center">
-                <Button 
-                  isIconOnly 
-                  variant="ghost" 
+                <Button
+                  isIconOnly
+                  variant="ghost"
                   onPress={handleDiminuir}
-                  isDisabled={isAdding}
+
                 >
                   <CircleMinus color={cores.foreground} size={30} />
                 </Button>
                 <AppText className="font-semibold text-foreground text-lg min-w-[30px] text-center">
                   {quantidadeAtual}
                 </AppText>
-                <Button 
-                  isIconOnly 
-                  variant="ghost" 
+                <Button
+                  isIconOnly
+                  variant="ghost"
                   onPress={handleAumentar}
-                  isDisabled={isAdding}
+
                 >
                   <CirclePlus color={cores.foreground} size={30} />
                 </Button>
@@ -399,12 +499,12 @@ export default function PratoDetalhes() {
 
 
               {/* Botão remover */}
-              <Button 
-                variant="danger-soft" 
-                className="bg-danger-soft" 
+              <Button
+                variant="danger-soft"
+                className="bg-danger-soft"
                 size="md"
                 onPress={handleRemover}
-                isDisabled={isAdding}
+
               >
                 <Trash2 color={cores.danger} size={20} />
                 <Button.Label>Remover</Button.Label>
@@ -413,11 +513,11 @@ export default function PratoDetalhes() {
           ) : (
             <>
               {/* Botão simples quando não há item no carrinho */}
-              <Button 
-                size='md' 
-                className='flex flex-1' 
+              <Button
+                size='md'
+                className='flex flex-1'
                 onPress={handleAdicionar}
-                isDisabled={isAdding}
+
               >
                 <Button.Label>
                   Adicionar ao Carrinho ({dados?.preco} MZN)

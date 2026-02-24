@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+﻿import Feather from '@expo/vector-icons/Feather';
 import { Avatar } from 'heroui-native';
 import { type FC } from 'react';
 import { Pressable, View } from 'react-native';

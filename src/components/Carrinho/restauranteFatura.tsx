@@ -1,4 +1,4 @@
-import { Accordion } from "heroui-native";
+﻿import { Accordion } from "heroui-native";
 import { View } from "react-native";
 import { AppText } from "../app-text";
 import { PedidoProps } from "../Props";

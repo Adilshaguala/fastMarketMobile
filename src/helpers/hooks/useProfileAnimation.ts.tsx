@@ -1,88 +1,63 @@
-import {
-  useSharedValue,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  interpolate,
-  Extrapolate,
-} from 'react-native-reanimated';
-
-const HEADER_MAX_HEIGHT = 120;
-const HEADER_MIN_HEIGHT = 60;
-const HEADER_SCROLL_DISTANCE = HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT;
+﻿import { useRef } from 'react';
+import { Animated, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 export function useProfileAnimation() {
-  const scrollY = useSharedValue(0);
+    const scrollY = useRef(new Animated.Value(0)).current;
+    
+    const HEADER_MAX_HEIGHT = 120;
+    const HEADER_MIN_HEIGHT = 60;
+    const HEADER_SCROLL_DISTANCE = HEADER_MAX_HEIGHT - HEADER_MIN_HEIGHT;
 
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-    },
-  });
+    const headerHeight = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE],
+        outputRange: [HEADER_MAX_HEIGHT, HEADER_MIN_HEIGHT],
+        extrapolate: 'clamp',
+    });
 
-  const headerStyle = useAnimatedStyle(() => ({
-    height: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE],
-      [HEADER_MAX_HEIGHT, HEADER_MIN_HEIGHT],
-      Extrapolate.CLAMP
-    ),
-    paddingHorizontal: 16,
-    justifyContent: 'center' as const,
-  }));
+    const avatarSize = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE],
+        outputRange: [64, 40],
+        extrapolate: 'clamp',
+    });
 
-  const avatarStyle = useAnimatedStyle(() => ({
-    width: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE],
-      [64, 40],
-      Extrapolate.CLAMP
-    ),
-    height: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE],
-      [64, 40],
-      Extrapolate.CLAMP
-    ),
-    borderRadius: 999,
-    overflow: 'hidden' as const,
-  }));
+    const avatarMarginLeft = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE],
+        outputRange: [0, 0],
+        extrapolate: 'clamp',
+    });
 
-  const titleStyle = useAnimatedStyle(() => ({
-    fontSize: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE],
-      [18, 14],
-      Extrapolate.CLAMP
-    ),
-    fontWeight: 'bold' as const,
-  }));
+    const titleFontSize = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE],
+        outputRange: [18, 14],
+        extrapolate: 'clamp',
+    });
 
-  const subtitleStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE / 2],
-      [1, 0],
-      Extrapolate.CLAMP
-    ),
-    fontSize: 14,
-  }));
+    const subtitleOpacity = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE / 2],
+        outputRange: [1, 0],
+        extrapolate: 'clamp',
+    });
 
-  const logoutButtonStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      scrollY.value,
-      [0, HEADER_SCROLL_DISTANCE / 2],
-      [1, 0],
-      Extrapolate.CLAMP
-    ),
-  }));
+    const flexDirection = scrollY.interpolate({
+        inputRange: [0, HEADER_SCROLL_DISTANCE],
+        outputRange: [0, 1], // 0 = column, 1 = row
+        extrapolate: 'clamp',
+    });
 
-  return {
-    scrollHandler,
-    headerStyle,
-    avatarStyle,
-    titleStyle,
-    subtitleStyle,
-    logoutButtonStyle,
-    HEADER_SCROLL_DISTANCE,
-  };
+    const onScroll = Animated.event(
+        [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+        { useNativeDriver: false }
+    );
+
+    return {
+        scrollY,
+        headerHeight,
+        avatarSize,
+        avatarMarginLeft,
+        titleFontSize,
+        subtitleOpacity,
+        flexDirection,
+        onScroll,
+        HEADER_SCROLL_DISTANCE,
+    };
 }

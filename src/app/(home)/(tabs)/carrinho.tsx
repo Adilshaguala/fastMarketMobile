@@ -1,159 +1,290 @@
 import { AppText } from "@/src/components/app-text";
 import CardRestauranteStatus from "@/src/components/Carrinho/CardRestauranteStatus";
 import CardHistorico from "@/src/components/Carrinho/CardHistorico";
-import PopoverConfirmar from "@/src/components/Carrinho/popoverConfirmar";
 
 import { LinearGradient } from "expo-linear-gradient";
+import { formatDistanceToNow } from "date-fns";
+import { pt } from "date-fns/locale";
 import { 
   Accordion, Button, ScrollShadow, Skeleton, Tabs, useThemeColor 
 } from "heroui-native";
-import { ClockFading, RefreshCw, ShoppingBag, ShoppingCart, Van } from "lucide-react-native";
-import { useCallback, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { ClockFading, ShoppingBag, ShoppingCart, Van } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { useCarrinho } from "@/src/contexts/carrinhoContext";
 import RestaurantePedidos from "@/src/components/Carrinho/restaurantePedido";
 import Fatura from "@/src/components/fatura";
+import { PedidoProps } from "@/src/components/Props";
 import { usePedidos } from "@/src/helpers/hooks/usePedidos";
-import { useRouter } from "expo-router";
+import { useFeedback } from "@/src/contexts/feedback-context";
+import { useDialog } from "@/src/contexts/dialog-context";
+import { imprimirRecibo } from "@/src/helpers/utils/recibo";
+import { apagarPedido } from "@/src/config/confStrapi";
 
 export default function Carrinho() {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState('carrinho');
   const colorForeground = useThemeColor('foreground');
   
-  const { pedidos, loading, error, recarregar, submeterPedidos } = useCarrinho();
+  const { pedidos, loading, recarregar, submeterPedidos, atualizarSelecaoItem, atualizarSelecaoPedido } = useCarrinho();
   const { pedidosAtivos, historico, loading: loadingPedidos, recarregar: recarregarPedidos } = usePedidos();
   
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pedidosAccordionAbertos, setPedidosAccordionAbertos] = useState<string[]>([]);
+  const [historicoAccordionAbertos, setHistoricoAccordionAbertos] = useState<string[]>([]);
+  const { warning, danger, success } = useFeedback();
+  const dialog = useDialog();
 
-  const handleItemSelect = (itemId: string, selected: boolean) => {
-    if (selected) {
-      setSelectedItems(prev => [...prev, itemId]);
-    } else {
-      setSelectedItems(prev => prev.filter(id => id !== itemId));
+  const historicoAgrupado = useMemo(() => {
+    const pedidosOrdenados = [...historico].sort((a, b) => {
+      const tsA = new Date(a.updatedAt ?? a.createdAt ?? 0).getTime();
+      const tsB = new Date(b.updatedAt ?? b.createdAt ?? 0).getTime();
+      return tsB - tsA;
+    });
+
+    const gruposMap = new Map<string, { label: string; pedidos: typeof historico }>();
+
+    pedidosOrdenados.forEach((pedido) => {
+      const referenciaTempo = pedido.updatedAt ?? pedido.createdAt;
+      const label = referenciaTempo
+        ? formatDistanceToNow(new Date(referenciaTempo), { locale: pt, addSuffix: true })
+        : 'sem data';
+
+      const grupoAtual = gruposMap.get(label);
+      if (grupoAtual) {
+        grupoAtual.pedidos.push(pedido);
+        return;
+      }
+
+      gruposMap.set(label, {
+        label,
+        pedidos: [pedido],
+      });
+    });
+
+    return Array.from(gruposMap.values());
+  }, [historico]);
+
+  const historicoAccordionValores = useMemo(
+    () => historicoAgrupado.map((grupo) => `hist-${grupo.label}`),
+    [historicoAgrupado]
+  );
+
+  useEffect(() => {
+    const pedidosValidos = new Set(pedidos.map((pedido) => pedido.documentId));
+    setPedidosAccordionAbertos((prev) => {
+      const filtrados = prev.filter((value) => pedidosValidos.has(value));
+      if (filtrados.length > 0) return filtrados;
+      if (pedidos.length > 0) return [pedidos[0].documentId];
+      return [];
+    });
+  }, [pedidos]);
+
+  useEffect(() => {
+    const valoresValidos = new Set(historicoAccordionValores);
+    setHistoricoAccordionAbertos((prev) => {
+      const filtrados = prev.filter((value) => valoresValidos.has(value));
+      if (filtrados.length > 0) return filtrados;
+      if (historicoAccordionValores.length > 0) return [historicoAccordionValores[0]];
+      return [];
+    });
+  }, [historicoAccordionValores]);
+
+  useEffect(() => {
+    const selecionados = pedidos
+      .flatMap(p => p.itens.filter(i => i.selecionado ?? true).map(i => i.documentId));
+    setSelectedItems(selecionados);
+  }, [pedidos]);
+
+  const handleItemSelect = async (itemId: string, selected: boolean) => {
+    const pedido = pedidos.find(p => p.itens.some(i => i.documentId === itemId));
+    const nextSelected = selected
+      ? Array.from(new Set([...selectedItems, itemId]))
+      : selectedItems.filter(id => id !== itemId);
+
+    setSelectedItems(nextSelected);
+
+    try {
+      await atualizarSelecaoItem(itemId, selected);
+      if (pedido) {
+        const allSelected = pedido.itens.every(item => nextSelected.includes(item.documentId));
+        await atualizarSelecaoPedido(pedido.documentId, allSelected);
+      }
+    } catch (error) {
+      console.error('Erro ao atualizar seleção:', error);
+      danger({
+        label: 'Erro',
+        description: 'Não foi possível atualizar a seleção.',
+      });
     }
   };
 
-  const handleSelectAll = (pedidoId: string, selected: boolean) => {
+  const handleSelectAll = async (pedidoId: string, selected: boolean) => {
     const pedido = pedidos.find(p => p.documentId === pedidoId);
     if (!pedido) return;
-    
+
     const itemIds = pedido.itens.map(i => i.documentId);
-    if (selected) {
-      setSelectedItems(prev => [...new Set([...prev, ...itemIds])]);
-    } else {
-      setSelectedItems(prev => prev.filter(id => !itemIds.includes(id)));
+    const nextSelected = selected
+      ? Array.from(new Set([...selectedItems, ...itemIds]))
+      : selectedItems.filter(id => !itemIds.includes(id));
+
+    setSelectedItems(nextSelected);
+
+    try {
+      await atualizarSelecaoPedido(pedidoId, selected);
+      await Promise.all(itemIds.map(id => atualizarSelecaoItem(id, selected)));
+    } catch (error) {
+      console.error('Erro ao atualizar seleção do pedido:', error);
+      danger({
+        label: 'Erro',
+        description: 'Não foi possível atualizar a seleção do pedido.',
+      });
     }
   };
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    await Promise.all([recarregar(), recarregarPedidos()]);
+    await Promise.all([recarregar(true), recarregarPedidos(true)]);
     setRefreshing(false);
   }, [recarregar, recarregarPedidos]);
 
   const calcularTotalCarrinho = () => {
-    // Calcular total baseado nos itens selecionados
-    if (selectedItems.length > 0) {
-      return pedidos.reduce((total, pedido) => {
-        const itensSelecionados = pedido.itens.filter(item => 
-          selectedItems.includes(item.documentId)
-        );
-        const subtotal = itensSelecionados.reduce((acc, item) => acc + (item.subtotal || 0), 0);
-        
-        // Incluir entrega apenas se houver itens selecionados deste pedido
-        const entrega = itensSelecionados.length > 0 ? pedido.valorEntrega : 0;
-        const desconto = itensSelecionados.length > 0 ? pedido.desconto : 0;
-        
-        return total + subtotal + entrega - desconto;
-      }, 0);
+    if (selectedItems.length === 0) {
+      return 0;
     }
-    
-    // Se nenhum item selecionado, calcular total geral
+
     return pedidos.reduce((total, pedido) => {
-      const subtotal = pedido.itens.reduce((acc, item) => acc + (item.subtotal || 0), 0);
-      return total + subtotal + pedido.valorEntrega - pedido.desconto;
+      const itensSelecionados = pedido.itens.filter(item =>
+        selectedItems.includes(item.documentId)
+      );
+      const subtotal = itensSelecionados.reduce((acc, item) => acc + (item.subtotal || 0), 0);
+      const entrega = itensSelecionados.length > 0 ? pedido.valorEntrega : 0;
+      const desconto = itensSelecionados.length > 0 ? pedido.desconto : 0;
+      return total + subtotal + entrega - desconto;
     }, 0);
   };
 
   const handleSubmeterPedidos = async () => {
-    try {
-      setIsSubmitting(true);
-
-      // Determinar quais pedidos submeter
-      let pedidosParaSubmeter: string[];
-
-      if (selectedItems.length > 0) {
-        // Submeter apenas pedidos com itens selecionados
-        pedidosParaSubmeter = pedidos
-          .filter(p => p.itens.some(i => selectedItems.includes(i.documentId)))
-          .map(p => p.documentId);
-      } else {
-        // Submeter todos os pedidos
-        pedidosParaSubmeter = pedidos.map(p => p.documentId);
-      }
-
-      if (pedidosParaSubmeter.length === 0) {
-        Alert.alert(
-          'Atenção', 
-          'Selecione pelo menos um item para continuar.'
-        );
-        return;
-      }
-
-      // Confirmar antes de submeter
-      Alert.alert(
-        'Confirmar Pedido',
-        `Deseja finalizar ${pedidosParaSubmeter.length} ${pedidosParaSubmeter.length === 1 ? 'pedido' : 'pedidos'}?\n\nTotal: ${calcularTotalCarrinho().toFixed(2)} MT`,
-        [
-          {
-            text: 'Cancelar',
-            style: 'cancel'
-          },
-          {
-            text: 'Confirmar',
-            onPress: async () => {
-              try {
-                await submeterPedidos(pedidosParaSubmeter);
-                
-                // Limpar seleção
-                setSelectedItems([]);
-                
-                // Mostrar sucesso
-                Alert.alert(
-                  'Sucesso! 🎉',
-                  'Seu pedido foi enviado com sucesso!\n\nAcompanhe o status na aba "Pedidos".',
-                  [
-                    {
-                      text: 'Ver Pedidos',
-                      onPress: () => setActiveTab('pedidos')
-                    },
-                    {
-                      text: 'OK',
-                      style: 'cancel'
-                    }
-                  ]
-                );
-
-                // Recarregar dados
-                await handleRefresh();
-              } catch (error) {
-                console.error('Erro ao submeter pedidos:', error);
-                Alert.alert(
-                  'Erro',
-                  'Não foi possível finalizar o pedido. Tente novamente.'
-                );
-              }
-            }
-          }
-        ]
-      );
-    } finally {
-      setIsSubmitting(false);
+    if (selectedItems.length === 0) {
+      warning({
+        label: 'Atenção',
+        description: 'Selecione pelo menos um item para continuar.',
+      });
+      return;
     }
+
+    const pedidosParaSubmeter = pedidos
+      .filter(p => p.itens.some(i => selectedItems.includes(i.documentId)))
+      .map(p => p.documentId);
+
+    if (pedidosParaSubmeter.length === 0) {
+      warning({
+        label: 'Atenção',
+        description: 'Selecione pelo menos um item para continuar.',
+      });
+      return;
+    }
+
+    const total = calcularTotalCarrinho().toFixed(2);
+    const pedidosSnapshot = pedidos;
+    const selectedSnapshot = [...selectedItems];
+
+    dialog.show({
+      title: 'Confirmar Pedido',
+      description: `Deseja finalizar ${pedidosParaSubmeter.length} ${pedidosParaSubmeter.length === 1 ? 'pedido' : 'pedidos'}?\n\nTotal: ${total} MT`,
+      variant: 'info',
+      actions: [
+        { label: 'Cancelar', variant: 'tertiary' },
+        {
+          label: 'Confirmar',
+          variant: 'primary',
+          onPress: async () => {
+            try {
+              setIsSubmitting(true);
+              await submeterPedidos(pedidosParaSubmeter);
+
+              const printResult = await imprimirRecibo({
+                pedidos: pedidosSnapshot,
+                selectedItems: selectedSnapshot,
+                isPaid: true,
+              });
+
+              setSelectedItems([]);
+              await handleRefresh();
+
+              dialog.show({
+                title: 'Sucesso!',
+                description: printResult.ok
+                  ? 'Seu pedido foi enviado e o recibo pago foi impresso.'
+                  : 'Seu pedido foi enviado com sucesso.',
+                variant: 'success',
+                actions: [
+                  { label: 'OK', variant: 'primary' },
+                ],
+              });
+
+              if (!printResult.ok) {
+                warning({
+                  label: 'Atenção',
+                  description: printResult.reason === 'empty'
+                    ? 'Não há itens para imprimir.'
+                    : 'Não foi possível imprimir o recibo automaticamente.',
+                });
+              }
+            } catch (error) {
+              console.error('Erro ao submeter pedidos:', error);
+              danger({
+                label: 'Erro',
+                description: 'Não foi possível finalizar o pedido. Tente novamente.',
+              });
+            } finally {
+              setIsSubmitting(false);
+            }
+          },
+        },
+      ],
+    });
   };
+
+  const handleApagarHistorico = useCallback((pedido: PedidoProps) => {
+    if (!pedido.documentId) {
+      warning({
+        label: 'Atenção',
+        description: 'Pedido histórico inválido.',
+      });
+      return;
+    }
+
+    dialog.show({
+      title: 'Apagar histórico',
+      description: 'Deseja apagar este pedido do histórico?',
+      variant: 'warning',
+      actions: [
+        { label: 'Cancelar', variant: 'tertiary' },
+        {
+          label: 'Apagar',
+          variant: 'danger',
+          onPress: async () => {
+            try {
+              await apagarPedido(pedido.documentId);
+              success({
+                label: 'Sucesso',
+                description: 'Pedido removido do histórico.',
+              });
+              await recarregarPedidos(true);
+            } catch (error) {
+              console.error('Erro ao apagar pedido do histórico:', error);
+              danger({
+                label: 'Erro',
+                description: 'Não foi possível apagar o pedido do histórico.',
+              });
+            }
+          },
+        },
+      ],
+    });
+  }, [danger, dialog, recarregarPedidos, success, warning]);
 
   return (
     <View className="bg-background flex-1 pt-10">
@@ -211,7 +342,13 @@ export default function Carrinho() {
                     </AppText>
                   </View>
                 ) : (
-                  <Accordion variant="surface" className="p-0">
+                  <Accordion
+                    variant="surface"
+                    className="p-0"
+                    selectionMode="multiple"
+                    value={pedidosAccordionAbertos}
+                    onValueChange={(values) => setPedidosAccordionAbertos(values)}
+                  >
                     {pedidos.map(pedido => (
                       <RestaurantePedidos
                         key={pedido.documentId}
@@ -234,7 +371,7 @@ export default function Carrinho() {
                 <Button 
                   size="lg"
                   onPress={handleSubmeterPedidos}
-                  isDisabled={isSubmitting || pedidos.length === 0}
+                  isDisabled={isSubmitting || pedidos.length === 0 || selectedItems.length === 0}
                   className="w-full"
                 >
                   <ShoppingBag size={20} color="#fff" />
@@ -272,7 +409,11 @@ export default function Carrinho() {
                 ) : (
                   <View className="gap-2 p-2">
                     {pedidosAtivos.map(pedido => (
-                      <CardRestauranteStatus key={pedido.documentId} pedido={pedido} />
+                      <CardRestauranteStatus
+                        key={pedido.documentId}
+                        pedido={pedido}
+                        onPedidoAtualizado={handleRefresh}
+                      />
                     ))}
                   </View>
                 )}
@@ -304,11 +445,35 @@ export default function Carrinho() {
                     </AppText>
                   </View>
                 ) : (
-                  <View className="gap-2 p-2">
-                    {historico.map(pedido => (
-                      <CardHistorico key={pedido.documentId} pedido={pedido} />
+                  <Accordion
+                    variant="surface"
+                    className="p-2"
+                    selectionMode="multiple"
+                    value={historicoAccordionAbertos}
+                    onValueChange={(values) => setHistoricoAccordionAbertos(values)}
+                  >
+                    {historicoAgrupado.map((grupo) => (
+                      <Accordion.Item key={grupo.label} value={`hist-${grupo.label}`}>
+                        <Accordion.Trigger>
+                          <AppText className="text-foreground font-semibold">
+                            {`${grupo.label}: ${grupo.pedidos.length} ${grupo.pedidos.length === 1 ? 'pedido' : 'pedidos'}`}
+                          </AppText>
+                          <Accordion.Indicator />
+                        </Accordion.Trigger>
+                        <Accordion.Content>
+                          <View className="gap-2">
+                            {grupo.pedidos.map((pedido) => (
+                              <CardHistorico
+                                key={pedido.documentId}
+                                pedido={pedido}
+                                onApagar={handleApagarHistorico}
+                              />
+                            ))}
+                          </View>
+                        </Accordion.Content>
+                      </Accordion.Item>
                     ))}
-                  </View>
+                  </Accordion>
                 )}
               </ScrollView>
             </ScrollShadow>
@@ -318,3 +483,4 @@ export default function Carrinho() {
     </View>
   );
 }
+

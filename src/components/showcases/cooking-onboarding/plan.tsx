@@ -1,4 +1,4 @@
-import Entypo from '@expo/vector-icons/Entypo';
+﻿import Entypo from '@expo/vector-icons/Entypo';
 import {
   Button,
   cn,

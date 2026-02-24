@@ -1,4 +1,4 @@
-// components/StarRating.tsx
+﻿// components/StarRating.tsx
 import { AppText } from "./app-text";
 import { View } from "react-native";
 import { Star } from "lucide-react-native"; // ← Mudança aqui

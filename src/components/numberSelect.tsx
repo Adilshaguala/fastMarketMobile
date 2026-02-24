@@ -1,4 +1,4 @@
-import { View } from "react-native";
+﻿import { View } from "react-native";
 import { Pressable } from "./ui/pressable";
 import { CircleMinus, CirclePlus } from "lucide-react-native";
 import { Text } from "./ui/text";

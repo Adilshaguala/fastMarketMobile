@@ -1,4 +1,4 @@
-import { View } from "react-native";
+﻿import { View } from "react-native";
 import { Button, ButtonIcon, ButtonText } from "./ui/button";
 import { AddIcon } from "./ui/icon";
 import { ImageBackground } from "./ui/image-background";

@@ -1,0 +1,2 @@
+{"name":"turtle-launcher","hostname":"launcher-android-849cd6df87-vfn9r","pid":1,"service":"launcher","phase":"SPIN_UP_BUILDER","level":30,"marker":"START_PHASE","msg":"Start phase: SPIN_UP_BUILDER","time":"2026-02-17T15:51:28.143Z","v":0}
+{"name":"turtle-launcher","hostname":"launcher-android-849cd6df87-vfn9r","pid":1,"service":"launcher","phase":"SPIN_UP_BUILDER","level":30,"workerName":"turtle-worker-4f2444c41f","msg":"Creating new worker instance","time":"2026-02-17T15:51:28.144Z","v":0}

@@ -1,4 +1,4 @@
-// src/config/queryClient.ts
+﻿// src/config/queryClient.ts
 import { QueryClient } from '@tanstack/react-query';
 
 export const queryClient = new QueryClient({

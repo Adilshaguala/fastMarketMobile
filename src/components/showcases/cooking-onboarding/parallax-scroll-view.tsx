@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+﻿import { LinearGradient } from 'expo-linear-gradient';
 import { colorKit, useThemeColor } from 'heroui-native';
 import type { PropsWithChildren, ReactElement } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -16,12 +16,14 @@ const StyleAnimatedView = withUniwind(Animated.View);
 type Props = PropsWithChildren<{
   headerImage: ReactElement;
   scrollEnabled?: boolean;
+  refreshControl?: ReactElement;
 }>;
 
 export default function ParallaxScrollView({
   children,
   headerImage,
   scrollEnabled,
+  refreshControl,
 }: Props) {
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useScrollOffset(scrollRef);
@@ -66,6 +68,7 @@ export default function ParallaxScrollView({
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
       scrollEnabled={scrollEnabled}
+      refreshControl={refreshControl}
     >
       <StyleAnimatedView
         className="overflow-hidden"

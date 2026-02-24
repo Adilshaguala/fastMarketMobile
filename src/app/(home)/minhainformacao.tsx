@@ -24,28 +24,28 @@ export default function MinhaInformacao() {
             <View className="flex flex-1 gap-3">
                 <TextField>
                     <TextField.Label>Nome</TextField.Label>
-                    <TextField.Input placeholder="nome completo" textContentType="name" value={nomeCompleto} onChangeText={setNomeCompleto}>
+                    <TextField.Input placeholder="Nome completo" textContentType="name" value={nomeCompleto} onChangeText={setNomeCompleto}>
                         <TextField.InputStartContent>
                             <User2 color={cores.foreground} />
                         </TextField.InputStartContent>
                     </TextField.Input>
-                    <TextField.Description>insira o seu nome completo</TextField.Description>
+                    <TextField.Description>Insira o seu nome completo.</TextField.Description>
                 </TextField>
 
                 <TextField>
-                    <TextField.Label>Username</TextField.Label>
-                    <TextField.Input placeholder="nome de usuario" value={userName} onChangeText={setUserName}>
+                    <TextField.Label>Nome de usuário</TextField.Label>
+                    <TextField.Input placeholder="Nome de usuário" value={userName} onChangeText={setUserName}>
                         <TextField.InputStartContent>
                             <User2 color={cores.foreground} />
                         </TextField.InputStartContent>
                     </TextField.Input>
-                    <TextField.Description>Que será usado para o identificar na app</TextField.Description>
+                    <TextField.Description>Esse nome será usado para identificar você no app.</TextField.Description>
                 </TextField>
 
                 <TextField isRequired isInvalid={isInvalidEmail}>
                     <TextField.Label>Email</TextField.Label>
                     <TextField.Input
-                        placeholder="insira o seu email"
+                        placeholder="Insira o seu e-mail"
                         textContentType="emailAddress"
                         keyboardType="email-address"
                         value={email}
@@ -55,13 +55,13 @@ export default function MinhaInformacao() {
                             <AtSign color={cores.foreground} />
                         </TextField.InputStartContent>
                     </TextField.Input>
-                    <TextField.Description>We'll never share your email</TextField.Description>
-                    <TextField.ErrorMessage>O email não é valido. Ele deve conter @</TextField.ErrorMessage>
+                    <TextField.Description>Nunca vamos compartilhar seu e-mail.</TextField.Description>
+                    <TextField.ErrorMessage>O e-mail não é válido. Ele deve conter @.</TextField.ErrorMessage>
                 </TextField>
 
 
                 <TextField >
-                    <TextField.Label>Palavra-passe</TextField.Label>
+                    <TextField.Label>Senha</TextField.Label>
                     <TextField.Input
                         placeholder="Insira uma senha"
                         secureTextEntry={!visibilidadePalavraChave}
@@ -81,12 +81,12 @@ export default function MinhaInformacao() {
                             </Button>
                         </TextField.InputEndContent>
                     </TextField.Input>
-                    <TextField.Description>Introduza uma senha forte e segura</TextField.Description>
+                    <TextField.Description>Crie uma senha forte e segura.</TextField.Description>
                 </TextField>
                 <TextField >
-                    <TextField.Label>Palavra-passe</TextField.Label>
+                    <TextField.Label>Confirmar senha</TextField.Label>
                     <TextField.Input
-                        placeholder="Insira novamente a sua senha"
+                        placeholder="Insira novamente sua senha"
                         secureTextEntry={!visibilidadePalavraChave}
                         textContentType="password"
                         value={ConfpalavraPassse}
@@ -104,7 +104,7 @@ export default function MinhaInformacao() {
                             </Button>
                         </TextField.InputEndContent>
                     </TextField.Input>
-                    <TextField.Description>Confirme a sua senha</TextField.Description>
+                    <TextField.Description>Confirme sua senha.</TextField.Description>
                 </TextField>
             </View>
         </View>

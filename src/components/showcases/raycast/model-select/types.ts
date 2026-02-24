@@ -1,4 +1,4 @@
-export type ModelOption = {
+﻿export type ModelOption = {
   value: string;
   label: string;
   emoji: string;

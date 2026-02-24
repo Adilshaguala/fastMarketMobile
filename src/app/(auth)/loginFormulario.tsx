@@ -2,21 +2,24 @@ import { AppText } from "@/src/components/app-text";
 import { useAuth } from "@/src/config/AuthContext";
 import { useColors } from "@/src/func/cores";
 import { getErrorMessage, isEmpty, isValidEmail } from "@/src/func/utilitarios";
-import * as Haptics from 'expo-haptics';
-import { Image } from "expo-image";
-import { Redirect, router } from "expo-router";
-import { Button, Checkbox, Spinner, TextField, useToast } from "heroui-native";
+import { router } from "expo-router";
+import { Button, Checkbox, Spinner, TextField } from "heroui-native";
 import { AtSign, Eye, EyeOff, Lock } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, View } from "react-native";
+import { useFeedback } from "@/src/contexts/feedback-context";
 
-export default function LoginFormulario() {
+type LoginFormularioProps = {
+    onSuccess?: () => void;
+};
+
+export default function LoginFormulario({ onSuccess }: LoginFormularioProps) {
     const cores = useColors();
 
     const [passwordVisibleLogin, setPasswordVisibleLogin] = useState(false);
     const [emailIsValide, setEmailIsValid] = useState(false);
     const [emailError, setEmailError] = useState("");
-    const { login, loading } = useAuth();
+    const { login } = useAuth();
 
     const [passwordIsValide, setPasswordlIsValid] = useState(false);
     const [passwordError, setPasswordError] = useState("");
@@ -25,7 +28,7 @@ export default function LoginFormulario() {
     const [remember, setRemember] = useState(true)
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const { toast } = useToast();
+    const { success, danger } = useFeedback();
 
 
     const [isLoading, setIsLoading] = useState(false)
@@ -37,32 +40,16 @@ export default function LoginFormulario() {
 
 
     const success_login = () => {
-        toast.show({
-            variant: 'success',
+        success({
             label: 'Login realizado com sucesso!',
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/success.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
 
     }
     const error_login = (discription: string) => {
-        toast.show({
-            variant: 'danger',
+        danger({
             label: 'Erro ao fazer login!',
             description: discription,
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/error.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     }
 
     const FormValidation = (): boolean => {
@@ -85,6 +72,7 @@ export default function LoginFormulario() {
             try {
                 setIsLoading(true)
                 await login(email, password);
+                onSuccess?.();
                 success_login()
                 router.replace('/(home)/(tabs)/explorar');
             }
@@ -149,7 +137,7 @@ export default function LoginFormulario() {
                             onFocus={() => { setEmailTouched(true) }}
                             onBlur={() => setEmailIsValid(validateEmail())} />
                     </View>
-                    <TextField.Description>Insira email da sua conta</TextField.Description>
+                    <TextField.Description>Insira o e-mail da sua conta</TextField.Description>
                     <TextField.ErrorMessage>{emailError}</TextField.ErrorMessage>
                 </TextField>
 

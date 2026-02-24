@@ -1,4 +1,4 @@
-/* eslint-disable react-native/no-inline-styles */
+﻿/* eslint-disable react-native/no-inline-styles */
 import { Ionicons } from '@expo/vector-icons';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Entypo from '@expo/vector-icons/Entypo';

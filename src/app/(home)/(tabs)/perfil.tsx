@@ -1,16 +1,21 @@
 import { AppText } from "@/src/components/app-text";
 import PopoverEditarPerfil from "@/src/components/perfil/PopoverEditarPerfil";
 import { useAuth } from "@/src/config/AuthContext";
+import { useSettings } from "@/src/contexts/app-settings-context";
+import { useAppTheme, type ThemeName } from "@/src/contexts/app-theme-context";
+import { useFeedback } from "@/src/contexts/feedback-context";
+import { useDialog } from "@/src/contexts/dialog-context";
+import { apagarHistoricoPedidos } from "@/src/config/confStrapi";
 import { useColors } from "@/src/func/cores";
+import { useProfileAnimation } from "@/src/helpers/hooks/useProfileAnimation.ts";
+import IPInput, { IPInputRef } from "@/src/components/inPutIP";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import {
     Accordion,
     Avatar,
     Button,
     FormField,
-    PressableFeedback,
     ScrollShadow,
     Skeleton,
     useThemeColor
@@ -23,12 +28,12 @@ import {
     LogOut,
     MapPin,
     MessageCircleQuestionMark,
+    Server,
     Store,
-    Trash,
-    UserPen
+    Trash
 } from "lucide-react-native";
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Animated, View } from "react-native";
 
 export default function Perfil() {
     const colorForeground = useThemeColor("foreground");
@@ -36,8 +41,141 @@ export default function Perfil() {
     const cores = useColors();
     const router = useRouter();
     const { logout, user, loading } = useAuth();
+    const { settings, updateSetting } = useSettings();
+    const { isDark, setTheme } = useAppTheme();
+    const { success, warning, danger } = useFeedback();
+    const dialog = useDialog();
+    const [servidorOnline, setServidorOnline] = useState(
+        settings.serverMode === 'online'
+    );
+    const [ip, setIp] = useState(settings.serverLocalIp);
+    const [ipValido, setIpValido] = useState(true);
+    const [limpandoHistorico, setLimpandoHistorico] = useState(false);
+    const ipInputRef = useRef<IPInputRef>(null);
 
-    const [isEditPopoverOpen, setIsEditPopoverOpen] = useState(false);
+    useEffect(() => {
+        setServidorOnline(settings.serverMode === 'online');
+        setIp(settings.serverLocalIp);
+        ipInputRef.current?.setValue(settings.serverLocalIp);
+    }, [settings.serverMode, settings.serverLocalIp]);
+
+    const handleIPChange = (newIP: string, valid: boolean) => {
+        setIp(newIP);
+        setIpValido(valid);
+    };
+
+    const handleServerModeChange = (isOnline: boolean) => {
+        setServidorOnline(isOnline);
+    };
+
+    const handleSaveServerSettings = async () => {
+        if (!servidorOnline && !ipValido) {
+            warning({
+                label: 'IP inválido',
+                description: 'Informe um IP válido antes de guardar.',
+            });
+            return;
+        }
+        await updateSetting('serverMode', servidorOnline ? 'online' : 'local');
+        if (!servidorOnline) {
+            await updateSetting('serverLocalIp', ip);
+        }
+        success({
+            label: 'Servidor atualizado',
+            description: 'As configurações foram guardadas.',
+        });
+    };
+
+    const handleDesabilitarHistorico = async (desabilitar: boolean) => {
+        try {
+            await updateSetting('saveOrderHistory', !desabilitar);
+
+            if (desabilitar) {
+                warning({
+                    label: 'Histórico desabilitado',
+                    description: 'Os pedidos finalizados não serão exibidos no histórico.',
+                });
+                return;
+            }
+
+            success({
+                label: 'Histórico habilitado',
+                description: 'Os pedidos voltarão a ser exibidos no histórico.',
+            });
+        } catch (error) {
+            console.error('Erro ao atualizar preferência de histórico:', error);
+            danger({
+                label: 'Erro',
+                description: 'Não foi possível atualizar a configuração do histórico.',
+            });
+        }
+    };
+
+    const handleLimparHistorico = () => {
+        if (!user?.id) {
+            warning({
+                label: 'Utilizador inválido',
+                description: 'Não foi possível identificar o utilizador.',
+            });
+            return;
+        }
+
+        dialog.show({
+            title: 'Limpar histórico',
+            description: 'Deseja apagar todos os pedidos do histórico?',
+            variant: 'warning',
+            actions: [
+                { label: 'Cancelar', variant: 'tertiary' },
+                {
+                    label: 'Apagar tudo',
+                    variant: 'danger',
+                    onPress: async () => {
+                        try {
+                            setLimpandoHistorico(true);
+                            const resultado = await apagarHistoricoPedidos(String(user.id));
+
+                            if (resultado.total === 0) {
+                                warning({
+                                    label: 'Sem pedidos',
+                                    description: 'Não há pedidos no histórico para apagar.',
+                                });
+                                return;
+                            }
+
+                            if (resultado.falhas === 0) {
+                                success({
+                                    label: 'Histórico limpo',
+                                    description: `${resultado.removidos} ${resultado.removidos === 1 ? 'pedido removido' : 'pedidos removidos'} do histórico.`,
+                                });
+                                return;
+                            }
+
+                            warning({
+                                label: 'Limpeza parcial',
+                                description: `${resultado.removidos} removidos e ${resultado.falhas} com falha.`,
+                            });
+                        } catch (error) {
+                            console.error('Erro ao limpar histórico:', error);
+                            danger({
+                                label: 'Erro',
+                                description: 'Não foi possível limpar o histórico.',
+                            });
+                        } finally {
+                            setLimpandoHistorico(false);
+                        }
+                    },
+                },
+            ],
+        });
+    };
+
+    const {
+        headerHeight,
+        avatarSize,
+        titleFontSize,
+        subtitleOpacity,
+        onScroll,
+    } = useProfileAnimation();
 
     const handleLogout = async () => {
         await logout();
@@ -46,15 +184,15 @@ export default function Perfil() {
 
     return (
         <View className="pt-10 flex-1 bg-background">
-            {/* Header */}
-            <View
+            {/* Header Animado */}
+            <Animated.View
                 style={{
-                    height: 120,
+                    height: headerHeight,
                     paddingHorizontal: 16,
                     justifyContent: 'center',
                 }}
             >
-                <View
+                <Animated.View
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -62,85 +200,79 @@ export default function Perfil() {
                     }}
                 >
                     <Skeleton isLoading={loading} className="rounded-full" variant="pulse">
-                        <View
+                        <Animated.View
                             style={{
-                                width: 64,
-                                height: 64,
+                                width: avatarSize,
+                                height: avatarSize,
                                 borderRadius: 999,
                                 overflow: 'hidden',
                             }}
                         >
-                            <Avatar alt="avatar do usuario" size="lg" className="w-full h-full">
+                            <Avatar alt="avatar do usuário" size="lg" className="w-full h-full">
                                 <Avatar.Image />
                                 <Avatar.Fallback>
                                     {user?.username?.charAt(0)?.toUpperCase() || 'U'}
                                 </Avatar.Fallback>
                             </Avatar>
-                        </View>
+                        </Animated.View>
                     </Skeleton>
 
                     <View className="flex-1 flex-row items-center justify-between">
                         <View className="flex-1">
-                            <AppText
+                            <Animated.Text
                                 style={{
-                                    fontSize: 18,
+                                    fontSize: titleFontSize,
                                     fontWeight: 'bold',
                                     color: colorForeground,
                                 }}
                                 numberOfLines={1}
                             >
                                 {user?.username || 'Usuário'}
-                            </AppText>
-                            <AppText
+                            </Animated.Text>
+                            <Animated.Text
                                 style={{
+                                    opacity: subtitleOpacity,
                                     color: colorForeground,
                                     fontSize: 14,
                                 }}
                                 numberOfLines={1}
                             >
                                 {user?.email}
-                            </AppText>
+                            </Animated.Text>
                         </View>
 
-                        <Button
-                            size="sm"
-                            variant="danger-soft"
-                            className="bg-danger/10"
-                            onPress={handleLogout}
+                        <Animated.View
+                            style={{
+                                opacity: subtitleOpacity,
+                            }}
                         >
-                            <LogOut color={"red"} size={18} />
-                            <Button.Label>Log Out</Button.Label>
-                        </Button>
+                            <Button
+                                size="sm"
+                                variant="danger-soft"
+                                className="bg-danger/10"
+                                onPress={handleLogout}
+                            >
+                                <LogOut color={"red"} size={18} />
+                                <Button.Label>Sair</Button.Label>
+                            </Button>
+                        </Animated.View>
                     </View>
-                </View>
-            </View>
+                </Animated.View>
+            </Animated.View>
 
             {/* Conteúdo com Scroll */}
             <ScrollShadow LinearGradientComponent={LinearGradient} className="flex-1">
-                <ScrollView
+                <Animated.ScrollView
                     className="flex-1"
-                    showsVerticalScrollIndicator={false}
+                    onScroll={onScroll}
+                    scrollEventThrottle={16}
                     contentContainerStyle={{ paddingBottom: 100 }}
                 >
                     <View className="flex gap-3 p-3">
                         {/* Seção de Conta */}
                         <Accordion variant="surface">
-                            {/* Suas Informações */}
-                            <PressableFeedback
-                                className="rounded-3xl"
-                                onPress={() => setIsEditPopoverOpen(true)}
-                            >
-                                <PressableFeedback.Ripple />
-                                <View className="rounded-3xl p-5 flex flex-row items-center gap-2">
-                                    <UserPen color={colorAccent} />
-                                    <AppText className="text-foreground font-semibold flex-1">
-                                        Suas informações
-                                    </AppText>
-                                    <AppText className="text-muted-foreground text-sm">
-                                        Editar
-                                    </AppText>
-                                </View>
-                            </PressableFeedback>
+                            {/* Suas Informações - abre popover */}
+                            <PopoverEditarPerfil />
 
                             {/* Locais de Entrega */}
                             <Accordion.Item value="locais">
@@ -171,7 +303,7 @@ export default function Perfil() {
                                     <View className="flex flex-row gap-2 items-center">
                                         <HandCoins color={colorAccent} />
                                         <AppText className="text-foreground font-semibold">
-                                            Métodos de pagamentos
+                                            Métodos de pagamento
                                         </AppText>
                                     </View>
                                     <Accordion.Indicator />
@@ -203,7 +335,15 @@ export default function Perfil() {
                                     <Accordion.Indicator />
                                 </Accordion.Trigger>
                                 <Accordion.Content>
-                                    <FormField>
+                                    <FormField
+                                        isSelected={isDark}
+                                        onSelectedChange={(selected) => {
+                                            // Sincroniza UI + settings persistidos.
+                                            const nextTheme: ThemeName = selected ? 'dark' : 'light';
+                                            setTheme(nextTheme);
+                                            void updateSetting('theme', nextTheme);
+                                        }}
+                                    >
                                         <View className="flex-1">
                                             <FormField.Label>Tema escuro</FormField.Label>
                                             <FormField.Description>
@@ -227,7 +367,13 @@ export default function Perfil() {
                                     <Accordion.Indicator />
                                 </Accordion.Trigger>
                                 <Accordion.Content>
-                                    <FormField>
+                                    <FormField
+                                        isSelected={settings.notifications}
+                                        onSelectedChange={(selected) => {
+                                            // Salva preferência de notificações no settings.
+                                            void updateSetting('notifications', selected);
+                                        }}
+                                    >
                                         <View className="flex-1">
                                             <FormField.Label>Permitir Notificações</FormField.Label>
                                             <FormField.Description>
@@ -236,6 +382,55 @@ export default function Perfil() {
                                         </View>
                                         <FormField.Indicator />
                                     </FormField>
+                                </Accordion.Content>
+                            </Accordion.Item>
+
+                            {/* Servidor (online/local + IP local) */}
+                            <Accordion.Item value="servidor">
+                                <Accordion.Trigger>
+                                    <View className="flex flex-row gap-2 items-center">
+                                        <Server color={colorAccent} />
+                                        <AppText className="text-foreground font-semibold">
+                                            Servidor
+                                        </AppText>
+                                    </View>
+                                    <Accordion.Indicator />
+                                </Accordion.Trigger>
+                                <Accordion.Content>
+                                    <View className="gap-3">
+                                        <FormField
+                                            isSelected={servidorOnline}
+                                            onSelectedChange={handleServerModeChange}
+                                        >
+                                            <View className="flex-1">
+                                                <FormField.Label>Servidor online</FormField.Label>
+                                                <FormField.Description>
+                                                    Se desativado, usa o servidor local com IP.
+                                                </FormField.Description>
+                                            </View>
+                                            <FormField.Indicator />
+                                        </FormField>
+
+                                        {!servidorOnline && (
+                                            <IPInput
+                                                ref={ipInputRef}
+                                                defaultValue={ip}
+                                                label="Endereço IP do Servidor"
+                                                description="Configure o IP do servidor local"
+                                                onIPChange={handleIPChange}
+                                                isRequired
+                                            />
+                                        )}
+
+                                        <Button
+                                            size="sm"
+                                            className="self-start px-4"
+                                            isDisabled={!servidorOnline && !ipValido}
+                                            onPress={handleSaveServerSettings}
+                                        >
+                                            <Button.Label>Guardar</Button.Label>
+                                        </Button>
+                                    </View>
                                 </Accordion.Content>
                             </Accordion.Item>
 
@@ -252,7 +447,12 @@ export default function Perfil() {
                                 </Accordion.Trigger>
                                 <Accordion.Content>
                                     <View className="gap-2">
-                                        <FormField>
+                                        <FormField
+                                            isSelected={!settings.saveOrderHistory}
+                                            onSelectedChange={(selected) => {
+                                                void handleDesabilitarHistorico(selected);
+                                            }}
+                                        >
                                             <View className="flex-1">
                                                 <FormField.Label>Desabilitar histórico</FormField.Label>
                                                 <FormField.Description>
@@ -261,9 +461,17 @@ export default function Perfil() {
                                             </View>
                                             <FormField.Indicator />
                                         </FormField>
-                                        <Button size="sm" variant="danger-soft" className="bg-danger/10">
+                                        <Button
+                                            size="sm"
+                                            variant="danger-soft"
+                                            className="bg-danger/10"
+                                            isDisabled={limpandoHistorico || !user?.id}
+                                            onPress={handleLimparHistorico}
+                                        >
                                             <Trash size={18} color={cores.danger} />
-                                            <Button.Label>Limpar Histórico</Button.Label>
+                                            <Button.Label>
+                                                {limpandoHistorico ? 'Limpando...' : 'Limpar Histórico'}
+                                            </Button.Label>
                                         </Button>
                                     </View>
                                 </Accordion.Content>
@@ -283,7 +491,7 @@ export default function Perfil() {
                                 <Accordion.Content>
                                     <View className="gap-1">
                                         <AppText className="text-foreground">
-                                            Produzido por FastMarket LCC 2025
+                                            Produzido pela FastMarket LLC em 2025
                                         </AppText>
                                         <AppText className="text-foreground">Versão 2.0.0</AppText>
                                         <Link
@@ -326,14 +534,11 @@ export default function Perfil() {
                             </Accordion.Item>
                         </Accordion>
                     </View>
-                </ScrollView>
+                </Animated.ScrollView>
             </ScrollShadow>
 
-            {/* Popover de Edição */}
-            <PopoverEditarPerfil
-                isOpen={isEditPopoverOpen}
-                onClose={() => setIsEditPopoverOpen(false)}
-            />
         </View>
     );
 }
+
+

@@ -1,4 +1,4 @@
-import Entypo from '@expo/vector-icons/Entypo';
+﻿import Entypo from '@expo/vector-icons/Entypo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Divider } from 'heroui-native';
 import { type FC } from 'react';

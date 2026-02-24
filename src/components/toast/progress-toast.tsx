@@ -1,4 +1,4 @@
-import { Toast, type ToastComponentProps } from 'heroui-native';
+﻿import { Toast, type ToastComponentProps } from 'heroui-native';
 import { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {

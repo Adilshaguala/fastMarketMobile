@@ -1,4 +1,4 @@
-import { ScrollView, View } from "react-native";
+﻿import { ScrollView, View } from "react-native";
 import CardRestaurante from "./CardRestaurante1";
 import { ShowRestauranteProps } from "./Props";
 import { Text } from "./ui/text";

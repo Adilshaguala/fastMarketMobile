@@ -1,4 +1,4 @@
-import { BlurView, type BlurViewProps } from 'expo-blur';
+﻿import { BlurView, type BlurViewProps } from 'expo-blur';
 import { type FC } from 'react';
 import Animated, {
   type SharedValue,

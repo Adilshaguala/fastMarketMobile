@@ -1,4 +1,4 @@
-import { ScrollView, View } from "react-native";
+﻿import { ScrollView, View } from "react-native";
 import CardProduto from "./CardProduto";
 import { ShowComidasProps } from "./Props";
 import { AppText } from "./app-text";

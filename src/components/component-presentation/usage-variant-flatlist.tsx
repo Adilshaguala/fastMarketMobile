@@ -1,4 +1,4 @@
-import { BlurView } from 'expo-blur';
+﻿import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useToast } from 'heroui-native';
 import { memo, useCallback, useRef, useState } from 'react';

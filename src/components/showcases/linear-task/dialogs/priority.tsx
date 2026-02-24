@@ -1,4 +1,4 @@
-import Feather from '@expo/vector-icons/Feather';
+﻿import Feather from '@expo/vector-icons/Feather';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as Haptics from 'expo-haptics';
 import { Chip, Dialog, RadioGroup } from 'heroui-native';

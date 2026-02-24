@@ -1,4 +1,4 @@
-import { Card, Chip, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
+﻿import { Card, Chip, PressableFeedback, Skeleton, useThemeColor } from "heroui-native";
 import { Image, View } from "react-native";
 import { Clock } from "lucide-react-native";
 import { useState } from "react";
@@ -45,9 +45,8 @@ export default function CardPedidoStatus({ item, isLoading = false }: CardPedido
               
               <Skeleton variant="pulse" isLoading={isLoading} className="w-14 h-5 rounded-3xl">
                 <View className="flex flex-row items-center gap-2">
-                  <Clock size={16} color={colorForeground} />
                   <AppText className="font-bold text-foreground">
-                    Qtd: {item.quantidade}
+                    Quantidade: {item.quantidade}
                   </AppText>
                 </View>
               </Skeleton>

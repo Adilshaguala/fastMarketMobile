@@ -1,4 +1,4 @@
-import { InputCustomizadoProps } from "@/type";
+﻿import { InputCustomizadoProps } from "@/type";
 import { useState } from "react";
 import { Image, Text, TextInput, View } from "react-native";
 

@@ -1,4 +1,4 @@
-import { Card, PressableFeedback, useThemeColor } from "heroui-native";
+﻿import { Card, PressableFeedback, useThemeColor } from "heroui-native";
 import { MapPin, Play } from "lucide-react-native";
 import { useState } from "react";
 import { Image, View } from "react-native";

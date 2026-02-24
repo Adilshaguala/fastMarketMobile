@@ -2,13 +2,13 @@ import { AppText } from "@/src/components/app-text";
 import { useAuth } from "@/src/config/AuthContext";
 import { useColors } from "@/src/func/cores";
 import { getErrorMessage, isEmpty, isValidEmail } from "@/src/func/utilitarios";
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { Button, Checkbox, ScrollShadow, Spinner, TextField, useToast } from "heroui-native";
+import { Button, Checkbox, ScrollShadow, Spinner, TextField } from "heroui-native";
 import { AtSign, Eye, EyeOff, Lock, User } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { useFeedback } from "@/src/contexts/feedback-context";
 
 export default function SignUpFormulario() {
     const cores = useColors();
@@ -35,43 +35,27 @@ export default function SignUpFormulario() {
     const [emailTouched, setEmailTouched] = useState(false);
     const [passwordTouched, setPasswordTouched] = useState(false);
     const [passwordConfTouched, setPasswordConfTouched] = useState(false);
-    const { registrar, loading } = useAuth();
+    const { registrar } = useAuth();
     const auth = useAuth();
 
 
     const [isLoading, setIsLoading] = useState(false);
 
 
-    const { toast } = useToast();
+    const { success, danger } = useFeedback();
 
     const success_signup = () => {
-        toast.show({
-            variant: 'success',
-            label: 'Registado com sucesso',
-            description: 'Muito obrigado por se juntar a nós',
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/success.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
+        success({
+            label: 'Conta criada com sucesso!',
+            description: 'Obrigado por se juntar a nós.',
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
 
     }
     const error_signup = (discription: string) => {
-        toast.show({
-            variant: 'danger',
-            label: 'Erro ao fazer login!',
+        danger({
+            label: 'Erro ao criar conta!',
             description: discription,
-            icon: (
-                <Image
-                    source={require('@/assets/images/icons/error.png')}
-                    style={{ width: 32, height: 32 }}
-                />
-            ),
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     }
 
 
@@ -164,7 +148,7 @@ export default function SignUpFormulario() {
                 <ScrollView showsVerticalScrollIndicator={false}>
                     <View className='flex gap-2'>
                         <TextField className='' isRequired isInvalid={nameInvalid && nameTouched}>
-                            <TextField.Label>Username</TextField.Label>
+                            <TextField.Label>Nome de usuário</TextField.Label>
                             <View className="w-full  flex-row items-center">
                                 <User size={22} color={cores.foreground} style={{ position: "absolute", left: 10, zIndex: 10 }} />
                                 <TextField.Input placeholder="Digite o seu nome de usuário" keyboardType="default" className="pl-10 flex-1"
@@ -211,7 +195,7 @@ export default function SignUpFormulario() {
                                 </TextField.Input>
                             </View>
 
-                            <TextField.Description>Insira email da sua conta</TextField.Description>
+                            <TextField.Description>Insira o e-mail da sua conta</TextField.Description>
                             <TextField.ErrorMessage>{emailError}</TextField.ErrorMessage>
                         </TextField>
 

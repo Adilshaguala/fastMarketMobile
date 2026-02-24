@@ -1,9 +1,13 @@
-import * as Haptics from 'expo-haptics';
-import { Alert } from 'react-native';
+﻿import * as Haptics from 'expo-haptics';
+import { showGlobalFeedback } from '@/src/contexts/feedback-context';
 
 export const simulatePress = () => {
   if (__DEV__) {
-    Alert.alert('Pressed');
+    showGlobalFeedback({
+      variant: 'info',
+      label: 'Pressed',
+      withHaptics: false,
+    });
   }
 
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

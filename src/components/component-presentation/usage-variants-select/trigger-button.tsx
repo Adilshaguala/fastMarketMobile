@@ -1,4 +1,4 @@
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+﻿import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useSelect, useThemeColor } from 'heroui-native';
 import Animated, {
   interpolate,

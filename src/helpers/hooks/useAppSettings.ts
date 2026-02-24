@@ -1,21 +1,35 @@
-// src/hooks/useAppSettings.ts
+// src/helpers/hooks/useAppSettings.ts
+// Hook responsável por carregar e persistir as configurações globais da app.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { DEFAULT_SETTINGS } from '../../settings/appSettings';
+import {
+  DEFAULT_SETTINGS,
+  migrateAppSettings,
+  type AppSettings,
+} from '../../settings/appSettings';
 
+// Chave única para o AsyncStorage (compartilhada com o backend de configurações).
 const STORAGE_KEY = '@app_settings';
 
 export function useAppSettings() {
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
 
-  // carregar settings
+  // Carregar configurações salvas (merge com defaults).
   useEffect(() => {
     (async () => {
       try {
         const saved = await AsyncStorage.getItem(STORAGE_KEY);
         if (saved) {
-          setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(saved) });
+          const merged = migrateAppSettings({
+            ...DEFAULT_SETTINGS,
+            ...JSON.parse(saved),
+          });
+          setSettings(merged);
+
+          if (JSON.stringify(merged) !== saved) {
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          }
         }
       } finally {
         setLoading(false);
@@ -23,10 +37,10 @@ export function useAppSettings() {
     })();
   }, []);
 
-  // salvar
-  const updateSetting = async <K extends keyof typeof DEFAULT_SETTINGS>(
+  // Atualizar uma configuração e persistir no armazenamento local.
+  const updateSetting = async <K extends keyof AppSettings>(
     key: K,
-    value: typeof DEFAULT_SETTINGS[K]
+    value: AppSettings[K]
   ) => {
     const updated = { ...settings, [key]: value };
     setSettings(updated);

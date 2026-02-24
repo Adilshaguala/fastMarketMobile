@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+﻿import { useRouter } from "expo-router";
 import { MapPin, Play } from "lucide-react-native";
 import { View } from "react-native";
 import { CardRestauranteProps } from "./Props";

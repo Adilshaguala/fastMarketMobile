@@ -8,7 +8,7 @@ export default function PopoverConfirmar() {
         <Popover>
             <Popover.Trigger asChild>
                 <Button size="sm">
-                    <Button.Label>Efectuar pagamento</Button.Label>
+                    <Button.Label>Efetuar pagamento</Button.Label>
                 </Button>
             </Popover.Trigger>
 
@@ -30,7 +30,7 @@ export default function PopoverConfirmar() {
                                     Local de entrega
                                 </AppText>
                                 <Select.Trigger asChild>
-                                    <Select.Value placeholder="selecione o local de entrega" />
+                                    <Select.Value placeholder="Selecione o local de entrega" />
                                 </Select.Trigger>
                                 <Select.Portal>
                                     <Select.Overlay />
@@ -39,7 +39,7 @@ export default function PopoverConfirmar() {
                                         <Select.ListLabel>
                                             Os seus locais
                                         </Select.ListLabel>
-                                        <Select.Item value="casa" label="casa">
+                                        <Select.Item value="casa" label="Casa">
                                             <Home />
                                             <Select.ItemLabel />
                                             <Select.ItemIndicator />

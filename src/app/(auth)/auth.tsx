@@ -19,9 +19,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import LoginFormulario from './loginFormulario';
 import SignUpFormulario from './signUpFormulario';
-import { useAppSettings } from '@/src/helpers/hooks/useAppSettings';
+import { useSettings } from '@/src/contexts/app-settings-context';
 import IPInput, { IPInputRef } from '@/src/components/inPutIP';
 import { useAuth } from '@/src/config/AuthContext';
+import { ONLINE_STRAPI_BASE_URL } from '@/src/settings/appSettings';
 
 const AnimatedView = Animated.createAnimatedComponent(View);
 const StyledFeather = withUniwind(Feather);
@@ -35,32 +36,28 @@ const StyledFeather = withUniwind(Feather);
 const cards: CardProps[] = [
   {
     title: 'Pizza calebreza',
-    image:
-      'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/images/heroui-native-example/showcase-onboarding-sneakers-1.png',
+    image: require('@/assets/images/pizza.jpg'),
     liveCount: 23,
     category: 'Salgados',
     brands: 'Os melhores salgados',
   },
   {
     title: 'bolo de chocolate',
-    image:
-      'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/images/heroui-native-example/showcase-onboarding-fashion.png',
+    image: require('@/assets/images/bolo-chocolate.webp'),
     liveCount: 45,
     category: 'doces',
     brands: 'Maison Orrix',
   },
   {
     title: 'Humburg',
-    image:
-      'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/images/heroui-native-example/showcase-onboarding-headphones.png',
+    image: require('@/assets/images/hamburg.jpg'),
     liveCount: 12,
     category: 'Salgados',
     brands: 'QuantaLabs',
   },
   {
     title: 'Frango',
-    image:
-      'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/images/heroui-native-example/showcase-onboarding-sneakers-2.png',
+    image: require('@/assets/images/frango.jpg'),
     liveCount: 8,
     category: 'Comidas',
     brands: 'CurioVault',
@@ -72,11 +69,19 @@ const Auth = () => {
 
   const insets = useSafeAreaInsets();
   const [activeTab, setActiveTab] = useState('entrar');
-  const [servidorOnline, setServidorOnlie] = useState(true)
-  const [ip, setIp] = useState("192.168.12.12")
-  const [ipValido, setIpValido] = useState(true)
+  // Estado local para o formulário de servidor (persistência via settings).
+  const { settings, updateSetting, loading: settingsLoading } = useSettings();
+  const [servidorOnline, setServidorOnline] = useState(
+    settings.serverMode === 'online'
+  );
+  const [ip, setIp] = useState(settings.serverLocalIp);
+  const [ipValido, setIpValido] = useState(true);
+  const ipInputRef = useRef<IPInputRef>(null);
+  const [serverPopoverOpen, setServerPopoverOpen] = useState(false);
+  const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const { logout } = useAuth();
 
+  // Mantém IP e validação sincronizados com o input.
   const handleIPChange = (newIP: string, valid: boolean) => {
     setIp(newIP);
     setIpValido(valid);
@@ -99,13 +104,28 @@ const Auth = () => {
     Linking.openURL(url);
   };
   const buscarCards = async () => { }
-  const { settings, updateSetting, loading } = useAppSettings();
 
+  // Carrega valores salvos quando o settings estiver pronto.
   useEffect(() => {
+    if (settingsLoading) return;
+    setServidorOnline(settings.serverMode === 'online');
+    setIp(settings.serverLocalIp);
+    ipInputRef.current?.setValue(settings.serverLocalIp);
+  }, [settingsLoading, settings.serverMode, settings.serverLocalIp]);
 
+  const handleServerModeChange = (isOnline: boolean) => {
+    setServidorOnline(isOnline);
+  };
 
-
-  }, [])
+  const handleSaveServerSettings = async () => {
+    await updateSetting('serverMode', servidorOnline ? 'online' : 'local');
+    if (servidorOnline) {
+      await updateSetting('serverOnlineUrl', ONLINE_STRAPI_BASE_URL);
+    } else {
+      await updateSetting('serverLocalIp', ip);
+    }
+    setServerPopoverOpen(false);
+  };
 
   return (
     <ImageBackground
@@ -121,7 +141,7 @@ const Auth = () => {
         entering={FadeIn.duration(500)}
         className="px-4 flex-row justify-between"
       >
-        <Popover>
+        <Popover isOpen={serverPopoverOpen} onOpenChange={setServerPopoverOpen}>
           <Popover.Trigger asChild>
             <Button isIconOnly variant='secondary'>
               <Settings color={cores.foreground} />
@@ -138,7 +158,7 @@ const Auth = () => {
                 <AppText className='text-foreground font-semibold'>Tema</AppText>
                 <ThemeToggle/>
               </View>
-              <FormField isSelected={servidorOnline} onSelectedChange={setServidorOnlie}>
+              <FormField isSelected={servidorOnline} onSelectedChange={handleServerModeChange}>
                 <View className='flex flex-row items-center'>
                   <View className='flex flex-1'>
                     <FormField.Label>Servidor online</FormField.Label>
@@ -150,8 +170,10 @@ const Auth = () => {
               </FormField>
               {!servidorOnline && (
                 <IPInput
+                  ref={ipInputRef}
+                  defaultValue={ip}
                   label="Endereço IP do Servidor"
-                  description="Configure o endereço Indereço do seu servidor"
+                  description="Configure o endereço Endereço do seu servidor"
                   onIPChange={handleIPChange}
                   isRequired
                 />
@@ -160,7 +182,12 @@ const Auth = () => {
               }
 
 
-              <Button size='sm' className='px-4' isDisabled={!ipValido}>
+              <Button
+                size='sm'
+                className='px-4'
+                isDisabled={settingsLoading || (!servidorOnline && !ipValido)}
+                onPress={handleSaveServerSettings}
+              >
                 <Button.Label>Guardar</Button.Label>
               </Button>
             </Popover.Content>
@@ -222,7 +249,7 @@ const Auth = () => {
 
       <AnimatedView entering={FadeInDown.delay(400).springify()}>
 
-        <Dialog>
+        <Dialog isOpen={authDialogOpen} onOpenChange={setAuthDialogOpen}>
           <Dialog.Trigger asChild>
             <Button
               onPress={() => {console.log('Next pressed')
@@ -237,9 +264,9 @@ const Auth = () => {
             </Button>
           </Dialog.Trigger>
           <Dialog.Portal>
-            <Dialog.Overlay className='bg-zinc-900/50' />
+            <Dialog.Overlay className='bg-zinc-900/50 items-center justify-center' />
             <KeyboardAvoidingView behavior="padding">
-              <Dialog.Content className='bg-background'>
+              <Dialog.Content className='w-[92%] max-w-xl self-center bg-background'>
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                   <Tabs.List>
                     <Tabs.ScrollView>
@@ -253,7 +280,9 @@ const Auth = () => {
                     </Tabs.ScrollView>
                   </Tabs.List>
                   <Tabs.Content value='entrar' className='max-h-96'>
-                    <LoginFormulario />
+                    <LoginFormulario
+                      onSuccess={() => setAuthDialogOpen(false)}
+                    />
                   </Tabs.Content>
                   <Tabs.Content value='register'>
                     <SignUpFormulario />

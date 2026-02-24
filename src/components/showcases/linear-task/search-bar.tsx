@@ -1,4 +1,4 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+﻿import FontAwesome from '@expo/vector-icons/FontAwesome';
 import { useThemeColor } from 'heroui-native';
 import { type FC } from 'react';
 import { TextInput, View } from 'react-native';

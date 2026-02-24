@@ -1,10 +1,16 @@
-import CardComidas from '@/src/components/CardComidas';
+﻿import CardComidas from '@/src/components/CardComidas';
 import { BannersProps, Cardapio, RestauranteProps } from '@/src/components/Props';
 import { AppText } from '@/src/components/app-text';
 import BannerCarousel from '@/src/components/barner';
 import StarRating from '@/src/components/starRating';
 import { ThemeToggle } from '@/src/components/theme-toggle';
-import { buscarCardapiosPorRestauranteId, buscarRestaurantePorId } from '@/src/config/confStrapi';
+import {
+    alternarLikeRestaurante,
+    buscarCardapiosPorRestauranteId,
+    buscarRestaurantePorId,
+    getCachedRestaurante,
+    isLikedByUser
+} from '@/src/config/confStrapi';
 import { useColors } from '@/src/func/cores';
 import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
@@ -14,16 +20,22 @@ import {
     Avatar,
     Button,
     colorKit,
+    Spinner,
+    Skeleton,
     ScrollShadow,
     useThemeColor
 } from 'heroui-native';
-import { AtSign, ChevronUp, HandPlatter, Heart, MapPin, Phone, Share } from 'lucide-react-native';
-import { PropsWithChildren, ReactElement, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AtSign, ChevronUp, HandPlatter, Heart, Home, MapPin, Phone, Share } from 'lucide-react-native';
+import { PropsWithChildren, ReactElement, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Dimensions, NativeScrollEvent, NativeSyntheticEvent, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import MapView, { Marker } from "react-native-maps";
 import Animated, { FadeIn, interpolate, useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
+import { useFeedback } from '@/src/contexts/feedback-context';
+import { useDialog } from '@/src/contexts/dialog-context';
+import { shareRestaurante } from '@/src/helpers/utils/share';
+import { useAuth } from '@/src/config/AuthContext';
 
 
 
@@ -81,22 +93,40 @@ export default function RestauranteDetalhes() {
     const router = useRouter();
     const insets = useSafeAreaInsets();
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
     const scrollRef = useAnimatedRef<Animated.ScrollView>();
     const scrollOffset = useScrollOffset(scrollRef);
     const [scrollActivo, setScrollActivo] = useState(true);
+    const { danger, success } = useFeedback();
+    const { user } = useAuth();
+    const dialog = useDialog();
 
     const [restaurante, setRestaurante] = useState<RestauranteProps | null>(null);
     const [cardapios, setCardapios] = useState<Cardapio[] | null>(null);
+    const [isLikeLoading, setIsLikeLoading] = useState(false);
 
 
     const { height } = useWindowDimensions();
     const headerHeight = height * 0.4;
+    const likesDoRestaurante = useMemo(
+        () => restaurante?.user_likes ?? restaurante?.users_like ?? [],
+        [restaurante?.user_likes, restaurante?.users_like]
+    );
+    const restauranteCurtido = useMemo(
+        () => isLikedByUser(likesDoRestaurante, user),
+        [likesDoRestaurante, user]
+    );
 
-    const carregarDados = async () => {
+    const carregarDados = async (options?: { silent?: boolean }) => {
         try {
-            setLoading(true);
+            if (!options?.silent) {
+                setLoading(true);
+            }
             if (!documentId) {
-                Alert.alert('Erro', 'ID do restaurante não fornecido');
+                danger({
+                    label: 'Erro',
+                    description: 'ID do restaurante não fornecido',
+                });
                 router.back();
                 return;
             }
@@ -105,27 +135,32 @@ export default function RestauranteDetalhes() {
 
             if (dados) {
                 setRestaurante(dados);
-            } else {
-                Alert.alert(
-                    'Erro',
-                    'Restaurante não encontrado',
-                    [{ text: 'OK', onPress: () => router.back() }]
-                );
+            } else if (!options?.silent) {
+                dialog.danger({
+                    title: 'Erro',
+                    description: 'Restaurante não encontrado.',
+                    actions: [{ label: 'OK', onPress: () => router.back() }],
+                });
             }
         } catch (error) {
             console.error('Erro ao carregar dados:', error);
-            Alert.alert(
-                'Erro',
-                'Não foi possível carregar os dados do restaurante. Tente novamente.',
-                [{ text: 'OK', onPress: () => router.back() }]
-            );
+            if (!options?.silent) {
+                dialog.danger({
+                    title: 'Erro',
+                    description: 'Não foi possível carregar os dados do restaurante. Tente novamente.',
+                    actions: [{ label: 'OK', onPress: () => router.back() }],
+                });
+            }
         } finally {
-            setLoading(false);
+            if (!options?.silent) {
+                setLoading(false);
+            }
         }
     };
 
     const carregarCardapios = async () => {
         try {
+            if (!documentId) return;
             const dados = await buscarCardapiosPorRestauranteId(documentId)
             setCardapios(dados)
         } catch (error) {
@@ -134,9 +169,28 @@ export default function RestauranteDetalhes() {
     }
 
     useEffect(() => {
-        carregarDados();
-        carregarCardapios();
+        let isMounted = true;
+        (async () => {
+            if (!documentId) return;
+            const cached = await getCachedRestaurante(documentId);
+            if (cached && isMounted) {
+                setRestaurante(cached);
+                setLoading(false);
+            }
+            await carregarDados({ silent: !!cached });
+            await carregarCardapios();
+        })();
+        return () => {
+            isMounted = false;
+        };
     }, [documentId]);
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await carregarDados();
+        await carregarCardapios();
+        setRefreshing(false);
+    };
 
     const handleScroll = (
         event: NativeSyntheticEvent<NativeScrollEvent>
@@ -178,6 +232,46 @@ export default function RestauranteDetalhes() {
         setScrollActivo(true);
     };
 
+    const handleAlternarLike = async () => {
+        if (!documentId || isLikeLoading) return;
+
+        if (!user) {
+            danger({
+                label: 'Autenticacao necessaria',
+                description: 'Inicie sessão para gerir favoritos.',
+            });
+            return;
+        }
+
+        const shouldLike = !restauranteCurtido;
+        setIsLikeLoading(true);
+        try {
+            const result = await alternarLikeRestaurante(documentId, { shouldLike });
+            setRestaurante((prev) => {
+                if (!prev) return prev;
+                return {
+                    ...prev,
+                    user_likes: result.likes,
+                    users_like: result.likes,
+                };
+            });
+            success({
+                label: shouldLike
+                    ? 'Restaurante adicionado aos favoritos'
+                    : 'Restaurante removido dos favoritos',
+                duration: 1800,
+            });
+        } catch (error: any) {
+            console.error('Erro ao alternar like do restaurante:', error);
+            danger({
+                label: 'Erro ao atualizar favorito',
+                description: 'Não foi possível atualizar o like do restaurante.',
+            });
+        } finally {
+            setIsLikeLoading(false);
+        }
+    };
+
     const headerAnimatedStyle = useAnimatedStyle(() => {
         return {
             opacity: interpolate(
@@ -204,13 +298,20 @@ export default function RestauranteDetalhes() {
         };
     });
 
-    if (loading) {
+    if (loading && !restaurante) {
         return (
-            <View className="justify-center items-center bg-background flex-1">
-                <ActivityIndicator size="large" color="#F24E04" />
-                <AppText className="font-semibold text-foreground text-lg mt-4 text-center">
-                    Carregando restaurante...
-                </AppText>
+            <View className="flex-1 bg-background">
+                <View style={{ height: headerHeight }}>
+                    <Skeleton isLoading className="h-full w-full" variant="shimmer" />
+                </View>
+                <View className="p-4 -mt-[100px]">
+                    <Skeleton isLoading className="w-24 h-24 rounded-full mb-4" variant="pulse" />
+                    <Skeleton isLoading className="h-6 w-56 rounded-full mb-2" variant="pulse" />
+                    <Skeleton isLoading className="h-4 w-40 rounded-full mb-4" variant="pulse" />
+                    <Skeleton isLoading className="h-4 w-full rounded-full mb-2" variant="pulse" />
+                    <Skeleton isLoading className="h-4 w-5/6 rounded-full mb-2" variant="pulse" />
+                    <Skeleton isLoading className="h-4 w-2/3 rounded-full" variant="pulse" />
+                </View>
             </View>
         );
     }
@@ -252,19 +353,57 @@ export default function RestauranteDetalhes() {
                 </Pressable>
 
                 <View className="flex-row gap-2 items-center">
-                    <Button size='sm' isIconOnly className='rounded-md dark:bg-black/0' variant='tertiary'>
+                    <Button
+                        size='sm'
+                        isIconOnly
+                        className='rounded-md dark:bg-black/0'
+                        variant='tertiary'
+                        onPress={() => router.push('/(home)/(tabs)/explorar')}
+                    >
+                        <Home color={cores.foreground} size={24} />
+                    </Button>
+                    <Button
+                        size='sm'
+                        isIconOnly
+                        className='rounded-md dark:bg-black/0'
+                        variant='tertiary'
+                        onPress={() => {
+                            if (!documentId) return;
+                            const imageUrl = typeof restaurante?.imagem === 'string'
+                                ? restaurante.imagem
+                                : restaurante?.imagem?.uri ?? null;
+                            void shareRestaurante({
+                                documentId,
+                                nome: restaurante?.nome,
+                                imagemUrl: imageUrl,
+                            });
+                        }}
+                    >
                         <Share color={cores.foreground} size={24} />
                     </Button>
-                    <Button size='sm' isIconOnly className='rounded-md dark:bg-black/0' variant='tertiary'>
-                        <Heart color={cores.foreground} size={24} />
+                    <Button
+                        size='sm'
+                        isIconOnly
+                        className='rounded-md dark:bg-black/0'
+                        variant='tertiary'
+                        onPress={handleAlternarLike}
+                        isDisabled={isLikeLoading}
+                    >
+                        {isLikeLoading ? (
+                            <Spinner size='sm' />
+                        ) : (
+                            <Heart
+                                color={restauranteCurtido ? cores.accent : cores.foreground}
+                                fill={restauranteCurtido ? cores.accent : 'transparent'}
+                                size={24}
+                            />
+                        )}
                     </Button>
                     {!scrollActivo &&
                         <Button size='sm' isIconOnly className='rounded-md' variant='primary' onPress={scrollToTop}>
                             <ChevronUp color={"white"} size={24} />
                         </Button>
                     }
-                    <ThemeToggle />
-
                 </View>
             </View>
 
@@ -277,6 +416,16 @@ export default function RestauranteDetalhes() {
                 contentContainerStyle={{ paddingBottom: insets.bottom + 12 }}
                 onScroll={handleScroll}
                 scrollEnabled={scrollActivo}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor={cores.accent}
+                        colors={[cores.accent]}
+                        title="Atualizando restaurante..."
+                        titleColor={cores.foreground}
+                    />
+                }
 
             >
                 <StyleAnimatedView
@@ -472,6 +621,7 @@ export default function RestauranteDetalhes() {
                                                             preco={prato.preco}
                                                             rating={prato.rating}
                                                             imagem={prato.imagem}
+                                                            restauranteId={documentId}
                                                             onPress={() => {
                                                                 if (prato.documentId) {
                                                                     router.push(`/(home)/pratoDetalhes/${prato.documentId}`)

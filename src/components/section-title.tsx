@@ -1,4 +1,4 @@
-import { LinearGradient } from 'expo-linear-gradient';
+﻿import { LinearGradient } from 'expo-linear-gradient';
 import { cn, useThemeColor } from 'heroui-native';
 import { type FC } from 'react';
 import { StyleSheet, View } from 'react-native';

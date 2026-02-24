@@ -1,4 +1,4 @@
-// src/components/StatusChip.tsx (versão animada)
+﻿// src/components/StatusChip.tsx (versóo animada)
 import { Chip } from 'heroui-native';
 import Animated, {
     FadeIn,

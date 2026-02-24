@@ -1,4 +1,4 @@
-// components/BannerCarousel.tsx
+﻿// components/BannerCarousel.tsx
 import { View, Pressable, Dimensions, ScrollView, NativeScrollEvent, NativeSyntheticEvent, ImageBackground } from "react-native";
 import { useState, useRef, useEffect } from "react";
 import { ChevronRight } from "lucide-react-native";

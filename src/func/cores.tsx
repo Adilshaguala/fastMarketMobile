@@ -1,4 +1,4 @@
-// src/hooks/useColors.ts
+﻿// src/hooks/useColors.ts
 import { useThemeColor } from 'heroui-native';
 
 /**

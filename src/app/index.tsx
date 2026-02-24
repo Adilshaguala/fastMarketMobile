@@ -1,4 +1,4 @@
-// app/index.tsx
+﻿// app/index.tsx
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/src/config/AuthContext';
 import { Image, View } from 'react-native';
